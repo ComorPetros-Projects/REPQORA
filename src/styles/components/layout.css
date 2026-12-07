@@ -1,0 +1,51 @@
+
+.app-layout {
+  display: flex;
+  min-height: 100vh;
+  width: 100%;
+}
+
+.app-content {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.app-page {
+  width: 100%;
+  max-width: var(--content-max-width);
+  margin: 0 auto;
+  padding: 30px;
+}
+
+.page-heading {
+  margin-bottom: 26px;
+}
+
+.page-heading h2 {
+  font-size: var(--font-size-2xl);
+  font-weight: 750;
+}
+
+.page-heading p {
+  margin-top: 6px;
+  color: var(--text-muted);
+  font-size: var(--font-size-sm);
+}
+
+.stats-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 18px;
+}
+
+.section {
+  margin-top: 30px;
+}
+
+.section-heading {
+  margin-bottom: 18px;
+  font-size: var(--font-size-lg);
+  font-weight: 700;
+}

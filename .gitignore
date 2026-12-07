@@ -1,0 +1,76 @@
+node_modules/
+dist/
+.repqora-backups/
+.env
+.env.*
+!.env.example
+.DS_Store
+*.bak
+
+# Local audit and temporary files
+REPQORA-FULL-AUDIT.txt
+REPQORA-SOURCE-FOR-FINAL-UPGRADE.zip
+REPQORA-Smart-Search-Account-Update.ps1
+src/repqora-complete.js.recovery-copy
+repqora@1.0.0
+vite
+
+# Secrets and environment files
+.env
+.env.*
+!.env.example
+
+# Build and dependencies
+node_modules/
+dist/
+
+# Local backups
+.repqora-backups/
+
+# Temporary files
+REPQORA-FULL-AUDIT.txt
+REPQORA-SOURCE-FOR-FINAL-UPGRADE.zip
+REPQORA-Smart-Search-Account-Update.ps1
+repqora-history-records-patch.mjs
+repqora@1.0.0
+vite
+
+# Secrets and environment files
+.env
+.env.*
+!.env.example
+
+# Build and dependencies
+node_modules/
+dist/
+
+# Local backups
+.repqora-backups/
+
+# Temporary files
+REPQORA-FULL-AUDIT.txt
+REPQORA-SOURCE-FOR-FINAL-UPGRADE.zip
+REPQORA-Smart-Search-Account-Update.ps1
+repqora-history-records-patch.mjs
+repqora@1.0.0
+vite
+
+# Secrets and environment files
+.env
+.env.*
+!.env.example
+
+# Build and dependencies
+node_modules/
+dist/
+
+# Local backups
+.repqora-backups/
+
+# Temporary files
+REPQORA-FULL-AUDIT.txt
+REPQORA-SOURCE-FOR-FINAL-UPGRADE.zip
+REPQORA-Smart-Search-Account-Update.ps1
+repqora-history-records-patch.mjs
+repqora@1.0.0
+vite

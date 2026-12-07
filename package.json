@@ -1,0 +1,33 @@
+{
+  "name": "repqora",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "REPQORA - Workout Tracker and Planner",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview"
+  },
+  "dependencies": {
+    "@fullcalendar/core": "latest",
+    "@fullcalendar/daygrid": "latest",
+    "@fullcalendar/interaction": "latest",
+    "@fullcalendar/list": "latest",
+    "@fullcalendar/timegrid": "latest",
+    "@kinetic-place/exercises-db": "^0.3.0",
+    "@supabase/supabase-js": "^2.120.0",
+    "chart.js": "latest",
+    "date-fns": "latest",
+    "idb": "latest",
+    "iso-639-3": "^3.0.1",
+    "jspdf": "latest",
+    "lucide": "latest",
+    "papaparse": "latest",
+    "sortablejs": "latest",
+    "zod": "latest"
+  },
+  "devDependencies": {
+    "vite": "latest"
+  }
+}

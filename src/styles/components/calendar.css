@@ -1,0 +1,70 @@
+
+#training-calendar {
+  width: 100%;
+  min-width: 0;
+  color: var(--text-primary);
+}
+
+#training-calendar .fc {
+  color: var(--text-primary);
+  font-family: var(--font-family);
+}
+
+#training-calendar .fc-toolbar-title {
+  color: var(--text-primary);
+  font-size: 20px;
+  font-weight: 700;
+}
+
+#training-calendar .fc-button {
+  background: var(--bg-tertiary);
+  border: 1px solid var(--border-color);
+  color: var(--text-primary);
+  box-shadow: none;
+  transition: var(--transition-fast);
+}
+
+#training-calendar .fc-button:hover,
+#training-calendar .fc-button-active {
+  background: var(--accent);
+  border-color: var(--accent);
+}
+
+#training-calendar .fc-daygrid-day {
+  background: var(--bg-card);
+  border-color: var(--border-color);
+}
+
+#training-calendar .fc-daygrid-day-number {
+  color: var(--text-secondary);
+  padding: 8px;
+}
+
+#training-calendar .fc-col-header-cell {
+  background: var(--bg-secondary);
+  border-color: var(--border-color);
+}
+
+#training-calendar .fc-col-header-cell-cushion {
+  color: var(--text-secondary);
+  padding: 10px 4px;
+}
+
+#training-calendar .fc-day-today {
+  background: var(--accent-soft) !important;
+}
+
+#training-calendar .fc-scrollgrid {
+  border-color: var(--border-color);
+}
+
+@media (max-width: 600px) {
+  #training-calendar .fc-toolbar {
+    flex-direction: column;
+    gap: 12px;
+  }
+
+  #training-calendar .fc-toolbar-title {
+    font-size: 17px;
+  }
+}
