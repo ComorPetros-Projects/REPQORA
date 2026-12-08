@@ -28,6 +28,7 @@
     "zod": "latest"
   },
   "devDependencies": {
+    "javascript-obfuscator": "^5.11.0",
     "vite": "latest"
   }
 }

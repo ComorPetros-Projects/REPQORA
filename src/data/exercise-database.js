@@ -1,7 +1,5 @@
-import enExercises from "@kinetic-place/exercises-db/en/exercises.json";
+﻿import enExercises from "@kinetic-place/exercises-db/en/exercises.json";
 import enGuides from "@kinetic-place/exercises-db/en/guides.json";
-import esExercises from "@kinetic-place/exercises-db/es/exercises.json";
-import esGuides from "@kinetic-place/exercises-db/es/guides.json";
 
 function buildExercises(exercises, guides) {
   const guideMap = new Map(
@@ -34,40 +32,6 @@ function buildExercises(exercises, guides) {
 
 export const DATABASE_EXERCISES = buildExercises(enExercises, enGuides);
 
-const SPANISH_EXERCISES = buildExercises(esExercises, esGuides);
-const SPANISH_BY_ID = new Map(
-  SPANISH_EXERCISES.map(exercise => [exercise.id, exercise])
-);
-
-export function getDatabaseExercises(language = "en") {
-  if (language !== "es") return DATABASE_EXERCISES;
-
-  const englishIds = new Set(DATABASE_EXERCISES.map(exercise => exercise.id));
-
-  const translated = DATABASE_EXERCISES.map(original => {
-    const spanish = SPANISH_BY_ID.get(original.id);
-
-    if (!spanish) return original;
-
-    return {
-      ...original,
-      name: spanish.name,
-      muscle: spanish.muscle,
-      muscles: spanish.muscles,
-      equipment: spanish.equipment,
-      equipmentList: spanish.equipmentList,
-      category: spanish.category,
-      difficulty: spanish.difficulty,
-      instructions: spanish.instructions.length
-        ? spanish.instructions
-        : original.instructions,
-      guide: spanish.guide || original.guide
-    };
-  });
-
-  const additionalSpanish = SPANISH_EXERCISES.filter(
-    exercise => !englishIds.has(exercise.id)
-  );
-
-  return [...translated, ...additionalSpanish];
+export function getDatabaseExercises() {
+  return DATABASE_EXERCISES;
 }

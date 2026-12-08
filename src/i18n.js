@@ -225,27 +225,49 @@ export function t(key, language = "en") {
   return selected[key] ?? translations.en[key] ?? key;
 }
 
+const originalTextNodes = new WeakMap();
+const originalAttributes = new WeakMap();
+
 export function translateDOM(root, language = "en") {
   if (!root) return;
 
   const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
   const nodes = [];
+
   while (walker.nextNode()) nodes.push(walker.currentNode);
 
   for (const node of nodes) {
-    const original = node.nodeValue;
-    const trimmed = original.trim();
-    if (!trimmed) continue;
-    const translated = t(trimmed, language);
-    if (translated !== trimmed) {
-      node.nodeValue = original.replace(trimmed, translated);
+    if (!originalTextNodes.has(node)) {
+      originalTextNodes.set(node, node.nodeValue);
     }
+
+    const original = originalTextNodes.get(node);
+    const trimmed = original.trim();
+
+    if (!trimmed) continue;
+
+    const translated = t(trimmed, language);
+    node.nodeValue = original.replace(trimmed, translated);
   }
 
   root.querySelectorAll("[placeholder],[title],[aria-label]").forEach(element => {
+    let originals = originalAttributes.get(element);
+
+    if (!originals) {
+      originals = {};
+      originalAttributes.set(element, originals);
+    }
+
     for (const attribute of ["placeholder", "title", "aria-label"]) {
-      const value = element.getAttribute(attribute);
-      if (value) element.setAttribute(attribute, t(value, language));
+      if (!(attribute in originals)) {
+        originals[attribute] = element.getAttribute(attribute);
+      }
+
+      const original = originals[attribute];
+
+      if (original) {
+        element.setAttribute(attribute, t(original, language));
+      }
     }
   });
 }

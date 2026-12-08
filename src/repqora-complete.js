@@ -1,5 +1,4 @@
-import { translateDOM, applyLanguageDirection, observeTranslations } from "./i18n.js";
-import { iso6393 } from "iso-639-3";
+
 import { initializeRepqoraAuth } from "./services/auth/repqora-auth.js";
 import { supabase } from "./services/supabase.js";
 import { DATABASE_EXERCISES, getDatabaseExercises } from "./data/exercise-database.js";
@@ -223,19 +222,16 @@ function freshState() {
   };
 }
 
-let state;
-try {
-  const saved = JSON.parse(localStorage.getItem(KEY));
-  state = saved && Array.isArray(saved.days) ? saved : freshState();
-} catch {
-  state = freshState();
-}
+let repqoraActiveDataKey = null;
+let repqoraActivePreferencesKey = null;
+let state = freshState();
 
 function save() {
-  localStorage.setItem(KEY, JSON.stringify(state));
+  if (!repqoraCloudReady || !repqoraActiveDataKey) return;
+
+  localStorage.setItem(repqoraActiveDataKey, JSON.stringify(state));
   queueRepqoraCloudSave();
 }
-
 function escapeHTML(value) {
   return String(value ?? "").replace(/[&<>"']/g, c => ({
     "&": "&amp;", "<": "&lt;", ">": "&gt;",
@@ -271,7 +267,7 @@ function allExercises() {
     ...personal,
     ...extras,
     ...legacy,
-    ...getDatabaseExercises(getPreferences().language),
+    ...getDatabaseExercises(),
     ...state.customExercises
   ];
 
@@ -332,11 +328,11 @@ function renderDashboard() {
           <div class="day-row">
             <div class="day-number">${String(i + 1).padStart(2, "0")}</div>
             <div class="grow"><strong>${escapeHTML(d.name)}</strong>
-            <small>${d.exercises.length} exercises · 4 sets each</small></div>
+            <small>${d.exercises.length} exercises &middot; 4 sets each</small></div>
             <span class="status ${d.status}">${d.status}</span>
             <div style="display:flex;align-items:center;gap:8px;">
-              <button class="icon-btn" data-action="open-day" data-day="${i}">→</button>
-              <button class="icon-btn day-delete-btn" data-action="delete-training-day" data-day="${i}" title="Delete day" aria-label="Delete training day">×</button>
+              <button class="icon-btn" data-action="open-day" data-day="${i}">&rarr;</button>
+              <button class="icon-btn day-delete-btn" data-action="delete-training-day" data-day="${i}" title="Delete day" aria-label="Delete training day">&times;</button>
             </div>
           </div>`).join("")}</div>
       </section>
@@ -347,9 +343,9 @@ function renderDashboard() {
           <span class="activity-dot"></span>
           <div class="grow"><strong>${escapeHTML(h.name)}</strong><small>${escapeHTML(h.date)}</small></div>
           <b>${h.exercises} ex.</b>
-          <button class="activity-delete" data-action="delete-history" data-history-index="${h.historyIndex}" title="Delete activity" aria-label="Delete activity">×</button>
+          <button class="activity-delete" data-action="delete-history" data-history-index="${h.historyIndex}" title="Delete activity" aria-label="Delete activity">&times;</button>
         </div>`).join("") :
-          `<div class="empty"><div class="empty-icon">—·</div><strong>No workouts yet</strong><p>Complete your first session to see your activity here.</p></div>`}
+          `<div class="empty"><div class="empty-icon">•</div><strong>No workouts yet</strong><p>Complete your first session to see your activity here.</p></div>`}
       </section>
     </div>`);
 }
@@ -373,7 +369,7 @@ function renderWorkouts() {
         <div class="mini-progress"><span style="width:${progress(d)}%"></span></div>
         <div class="day-card-bottom"><small>${progress(d)}% completed</small>
         <div class="toolbar-actions">
-          <button class="btn btn-primary" data-action="open-day" data-day="${i}">Open</button>
+          <button class="btn btn-primary" data-action="open-day" data-day="${i}">&rarr;</button>
           <button class="btn btn-quiet" data-action="rename-training-day" data-day="${i}">Rename</button>
           <button class="btn btn-quiet" data-action="duplicate-training-day" data-day="${i}">Duplicate</button>
           <button class="btn btn-quiet" data-action="delete-training-day" data-day="${i}" title="Delete day">Delete</button>
@@ -414,7 +410,7 @@ function renderActiveDay(index) {
         <button class="text-btn" data-action="add-set" data-ex="${ei}">+ Add set</button>
         <button class="text-btn" data-action="remove-set" data-ex="${ei}">Remove last set</button>
         <button class="text-btn" data-action="remove-exercise" data-ex="${ei}">Remove exercise</button>
-        <button class="text-btn" data-action="exercise-info" data-name="${escapeHTML(e.name)}">Instructions ↗</button>
+        <button class="text-btn" data-action="exercise-info" data-name="${escapeHTML(e.name)}">Instructions →</button>
       </div>
     </article>`).join("");
 
@@ -645,187 +641,17 @@ function renderAchievements() {
   return page("Achievements", "Milestones earned through your recorded activity.", `
     <div class="achievement-grid">${items.map(([name, desc, unlocked]) => `
       <div class="achievement-card ${unlocked ? "unlocked" : ""}">
-      <div class="achievement-icon">${unlocked ? "✦" : "—‡"}</div>
+      <div class="achievement-icon">${unlocked ? "★" : "◇"}</div>
       <h3>${name}</h3><p>${desc}</p><span>${unlocked ? "UNLOCKED" : "LOCKED"}</span></div>`).join("")}</div>`);
 }
 
-const REPQORA_LANGUAGES = [
-  { code: "en", name: "English", nativeName: "English" },
-  { code: "el", name: "Greek", nativeName: "Ελληνικά" },
-  { code: "es", name: "Spanish", nativeName: "Español" },
-  { code: "fr", name: "French", nativeName: "Français" },
-  { code: "de", name: "German", nativeName: "Deutsch" },
-  { code: "pt", name: "Portuguese", nativeName: "Português" },
-  { code: "zh", name: "Chinese", nativeName: "中文" },
-  { code: "ar", name: "Arabic", nativeName: "العربية" }
-];
-let repqoraLanguageLimit = 120;
-
-function escapeLanguageHTML(value) {
-  return String(value).replace(/[&<>"']/g, char => ({
-    "&": "&amp;",
-    "<": "&lt;",
-    ">": "&gt;",
-    '"': "&quot;",
-    "'": "&#39;"
-  })[char]);
-}
-
-function getRepqoraLanguageLabel(code) {
-  const language = REPQORA_LANGUAGES.find(item =>
-    item.code === code || item.iso6393 === code
-  );
-
-  if (!language) return "English";
-
-  if (
-    language.nativeName &&
-    language.nativeName !== language.name
-  ) {
-    return language.nativeName + " — " + language.name;
-  }
-
-  return language.name;
-}
-
-function renderRepqoraLanguageOptions(query = "") {
-  const search = String(query).trim().toLocaleLowerCase();
-
-  const matches = REPQORA_LANGUAGES.filter(language => {
-    const searchable = [
-      language.name,
-      language.nativeName,
-      language.code,
-      language.iso6393
-    ].join(" ").toLocaleLowerCase();
-
-    return searchable.includes(search);
-  });
-
-  const selected = getPreferences().language || "en";
-  const visible = matches.slice(0, repqoraLanguageLimit);
-
-  const items = visible.map(language => {
-    const isSelected =
-      language.code === selected ||
-      language.iso6393 === selected;
-
-    return `
-      <button
-        type="button"
-        class="language-option"
-        data-language-choice
-        data-language-code="${escapeLanguageHTML(language.code)}"
-        style="
-          width:100%;
-          display:flex;
-          align-items:center;
-          justify-content:space-between;
-          gap:12px;
-          padding:11px 12px;
-          border:0;
-          border-radius:9px;
-          background:${isSelected ? "#30203f" : "transparent"};
-          color:#eee4f7;
-          text-align:left;
-          cursor:pointer;
-        "
-      >
-        <span>
-          <strong>${escapeLanguageHTML(language.nativeName)}</strong>
-          <small style="display:block;color:#a99bb5;margin-top:3px">
-            ${escapeLanguageHTML(language.name)}
-            · ${escapeLanguageHTML(language.iso6393)}
-          </small>
-        </span>
-        ${isSelected ? "✓" : ""}
-      </button>
-    `;
-  }).join("");
-
-  const more = matches.length > visible.length
-    ? `<button type="button" data-language-more
-         style="width:100%;padding:12px;border:0;border-radius:8px;
-         background:#30203f;color:#eee4f7;cursor:pointer;margin-top:8px">
-         Show more (${matches.length - visible.length} remaining)
-       </button>`
-    : "";
-
-  const empty = matches.length === 0
-    ? '<p class="muted" style="padding:12px">No languages found.</p>'
-    : "";
-
-  return items + more + empty;
-}
 function renderSettings() {
   const prefs = getPreferences();
 
   return page("Settings", "Control the look and feel of your REPQORA workspace.", `
     <div class="settings-grid">
       <section class="panel settings-panel">
-            <section class="panel settings-panel">
-        <span class="eyebrow">LANGUAGE</span>
-        <h2>App Language</h2>
-
-        <div class="language-picker" style="position:relative">
-          <button
-            type="button"
-            class="setting-control"
-            data-language-toggle
-            style="
-              width:100%;
-              display:flex;
-              align-items:center;
-              justify-content:space-between;
-              text-align:left;
-              cursor:pointer;
-              padding:13px;
-            "
-          >
-            <span>${escapeLanguageHTML(getRepqoraLanguageLabel(prefs.language || "en"))}</span>
-            <span>⌄</span>
-          </button>
-
-          <div
-            data-language-menu
-            hidden
-            style="
-              position:absolute;
-              top:calc(100% + 8px);
-              left:0;
-              right:0;
-              z-index:1000;
-              padding:12px;
-              background:#17121f;
-              border:1px solid #49345d;
-              border-radius:13px;
-              box-shadow:0 15px 40px rgba(0,0,0,.4);
-            "
-          >
-            <input
-              id="repqora-language-search"
-              class="setting-control"
-              type="search"
-              placeholder="Search all languages..."
-              autocomplete="off"
-              style="width:100%;margin-bottom:10px"
-            >
-
-            <div
-              id="repqora-language-results"
-              style="max-height:300px;overflow-y:auto"
-            >
-              ${renderRepqoraLanguageOptions("")}
-            </div>
-          </div>
-        </div>
-
-        <p class="muted">
-          Search the ISO 639-3 language catalogue and select your language.
-        </p>
-      </section>
-
-        <span class="eyebrow">APPEARANCE</span>
+<span class="eyebrow">APPEARANCE</span>
         <h2>Theme & Colors</h2>
         <label class="setting-label" for="repqora-theme">Color theme</label>
         <select id="repqora-theme" class="setting-control">
@@ -902,7 +728,7 @@ function renderWorkoutHistory() {
           <span class="activity-dot"></span>
           <div class="grow"><strong>${escapeHTML(workout.name || "Workout")}</strong><small>${escapeHTML(workout.date || "Date unavailable")}</small></div>
           <b>${Number(workout.exercises) || (workout.details || []).length} ex.</b>
-          <button class="activity-delete" data-action="delete-history" data-history-index="${index}" title="Delete activity" aria-label="Delete activity">×</button>
+          <button class="activity-delete" data-action="delete-history" data-history-index="${index}" title="Delete activity" aria-label="Delete activity">&times;</button>
         </div>`).join("") : `<div class="empty"><strong>No workouts yet</strong><p>Completed sessions will appear here.</p></div>`}
     </div>`);
 }
@@ -993,10 +819,14 @@ function getPreferences() {
     motion: "full"
   };
 
+  if (!repqoraCloudReady || !repqoraActivePreferencesKey) {
+    return defaults;
+  }
+
   try {
     return {
       ...defaults,
-      ...JSON.parse(localStorage.getItem("repqora_preferences_v1") || "{}")
+      ...JSON.parse(localStorage.getItem(repqoraActivePreferencesKey) || "{}")
     };
   } catch {
     return defaults;
@@ -1004,18 +834,51 @@ function getPreferences() {
 }
 
 function savePreferences(prefs) {
-  localStorage.setItem("repqora_preferences_v1", JSON.stringify(prefs));
+  if (!repqoraCloudReady || !repqoraActivePreferencesKey) return;
+
+  localStorage.setItem(repqoraActivePreferencesKey, JSON.stringify(prefs));
   applyPreferences();
   queueRepqoraCloudSave();
 }
-
 let repqoraCloudUserId = null;
 let repqoraCloudTimer = null;
 let repqoraCloudBusy = false;
 let repqoraCloudPending = false;
+let repqoraCloudReady = false;
+let repqoraCloudLoadingUserId = undefined;
+
+function setRepqoraStorageKeys(userId) {
+  repqoraActiveDataKey = userId
+    ? `${KEY}:user:${userId}`
+    : `${KEY}:guest`;
+
+  repqoraActivePreferencesKey = userId
+    ? `repqora_preferences_v1:user:${userId}`
+    : "repqora_preferences_v1:guest";
+}
+
+function parseRepqoraState(raw) {
+  try {
+    const value = typeof raw === "string" ? JSON.parse(raw) : raw;
+    return value && Array.isArray(value.days) ? value : null;
+  } catch {
+    return null;
+  }
+}
+
+function parseRepqoraPreferences(raw) {
+  try {
+    const value = JSON.parse(raw || "null");
+    return value && typeof value === "object" && !Array.isArray(value)
+      ? value
+      : null;
+  } catch {
+    return null;
+  }
+}
 
 function queueRepqoraCloudSave() {
-  if (!repqoraCloudUserId) return;
+  if (!repqoraCloudReady || !repqoraCloudUserId) return;
 
   if (repqoraCloudTimer) clearTimeout(repqoraCloudTimer);
 
@@ -1026,7 +889,7 @@ function queueRepqoraCloudSave() {
 }
 
 async function flushRepqoraCloudSave() {
-  if (!repqoraCloudUserId) return;
+  if (!repqoraCloudReady || !repqoraCloudUserId) return;
 
   if (repqoraCloudBusy) {
     repqoraCloudPending = true;
@@ -1038,26 +901,38 @@ async function flushRepqoraCloudSave() {
   try {
     do {
       repqoraCloudPending = false;
+
       const userId = repqoraCloudUserId;
-      if (!userId) break;
+      if (!userId || !repqoraCloudReady) break;
+
+      const workoutSnapshot = JSON.parse(JSON.stringify(state));
+      const preferencesSnapshot = getPreferences();
 
       const { error } = await supabase
         .from("repqora_user_data")
         .upsert({
           user_id: userId,
-          workout_data: state,
-          preferences: getPreferences(),
+          workout_data: workoutSnapshot,
+          preferences: preferencesSnapshot,
           updated_at: new Date().toISOString()
         }, { onConflict: "user_id" });
 
       if (error) throw error;
-    } while (repqoraCloudPending && repqoraCloudUserId);
+    } while (
+      repqoraCloudPending &&
+      repqoraCloudReady &&
+      repqoraCloudUserId
+    );
   } catch (error) {
     console.error("REPQORA cloud save failed:", error);
   } finally {
     repqoraCloudBusy = false;
 
-    if (repqoraCloudPending && repqoraCloudUserId) {
+    if (
+      repqoraCloudPending &&
+      repqoraCloudReady &&
+      repqoraCloudUserId
+    ) {
       repqoraCloudPending = false;
       void flushRepqoraCloudSave();
     }
@@ -1065,16 +940,62 @@ async function flushRepqoraCloudSave() {
 }
 
 async function loadRepqoraCloudSession(session) {
-  const user = session?.user;
+  const user = session?.user || null;
+  const nextUserId = user?.id || null;
 
-  if (!user) {
-    repqoraCloudUserId = null;
+  if (
+    repqoraCloudUserId === nextUserId &&
+    (repqoraCloudReady || repqoraCloudLoadingUserId === nextUserId)
+  ) {
     return;
   }
 
-  if (repqoraCloudUserId === user.id) return;
+  repqoraCloudReady = false;
 
-  repqoraCloudUserId = user.id;
+  if (repqoraCloudTimer) {
+    clearTimeout(repqoraCloudTimer);
+    repqoraCloudTimer = null;
+  }
+
+  repqoraCloudPending = false;
+  repqoraCloudUserId = nextUserId;
+  repqoraCloudLoadingUserId = nextUserId;
+
+  if (!user) {
+    setRepqoraStorageKeys(null);
+
+    state = parseRepqoraState(
+      localStorage.getItem(repqoraActiveDataKey)
+    ) || freshState();
+
+    repqoraCloudReady = true;
+    repqoraCloudLoadingUserId = undefined;
+
+    applyPreferences();
+
+    const pageName = pages[state.selectedPage]
+      ? state.selectedPage
+      : "dashboard";
+
+    navigate(pageName);
+    return;
+  }
+
+  setRepqoraStorageKeys(user.id);
+
+  // Immediately switch to this account's own local state.
+  // Never leave the previous account's state visible while cloud loads.
+  state = parseRepqoraState(
+    localStorage.getItem(repqoraActiveDataKey)
+  ) || freshState();
+
+  applyPreferences();
+
+  const initialPage = pages[state.selectedPage]
+    ? state.selectedPage
+    : "dashboard";
+
+  navigate(initialPage);
 
   try {
     const { data, error } = await supabase
@@ -1085,35 +1006,56 @@ async function loadRepqoraCloudSession(session) {
 
     if (error) throw error;
 
-    if (!data) {
-      await flushRepqoraCloudSave();
-      console.info("REPQORA: first cloud backup created.");
-      return;
-    }
+    if (repqoraCloudUserId !== user.id) return;
 
-    // Preserve this device's previous local data before cloud loading.
-    const localSnapshot = localStorage.getItem(KEY);
-    const backupKey = "repqora_pre_cloud_sync_backup_" + user.id;
+    const localState = parseRepqoraState(
+      localStorage.getItem(repqoraActiveDataKey)
+    );
 
-    if (localSnapshot && !localStorage.getItem(backupKey)) {
-      localStorage.setItem(backupKey, localSnapshot);
-    }
+    const legacyState = parseRepqoraState(
+      localStorage.getItem(KEY)
+    );
 
-    if (data.workout_data && Array.isArray(data.workout_data.days)) {
-      state = data.workout_data;
-      localStorage.setItem(KEY, JSON.stringify(state));
-    }
+    const cloudState = parseRepqoraState(data?.workout_data);
 
-    if (
-      data.preferences &&
-      typeof data.preferences === "object" &&
-      Object.keys(data.preferences).length > 0
-    ) {
+    state = cloudState || localState || legacyState || freshState();
+
+    const localPreferences = parseRepqoraPreferences(
+      localStorage.getItem(repqoraActivePreferencesKey)
+    );
+
+    const legacyPreferences = parseRepqoraPreferences(
+      localStorage.getItem("repqora_preferences_v1")
+    );
+
+    const cloudPreferences = parseRepqoraPreferences(
+      data?.preferences
+    );
+
+    const selectedPreferences =
+      cloudPreferences && Object.keys(cloudPreferences).length > 0
+        ? cloudPreferences
+        : localPreferences || legacyPreferences;
+
+    if (selectedPreferences) {
       localStorage.setItem(
-        "repqora_preferences_v1",
-        JSON.stringify(data.preferences)
+        repqoraActivePreferencesKey,
+        JSON.stringify(selectedPreferences)
       );
     }
+
+    localStorage.setItem(
+      repqoraActiveDataKey,
+      JSON.stringify(state)
+    );
+
+    // Remove old shared keys after copying their data
+    // into this authenticated user's private keys.
+    localStorage.removeItem(KEY);
+    localStorage.removeItem("repqora_preferences_v1");
+
+    repqoraCloudReady = true;
+    repqoraCloudLoadingUserId = undefined;
 
     applyPreferences();
 
@@ -1123,9 +1065,23 @@ async function loadRepqoraCloudSession(session) {
 
     navigate(pageName);
 
-    console.info("REPQORA: cloud data loaded.");
+    if (!data) {
+      await flushRepqoraCloudSave();
+      console.info("REPQORA: first account cloud backup attempted.");
+    }
+
+    console.info("REPQORA: account data loaded.");
   } catch (error) {
+    if (repqoraCloudUserId === user.id) {
+      repqoraCloudReady = false;
+      repqoraCloudLoadingUserId = undefined;
+    }
+
     console.error("REPQORA cloud sync failed:", error);
+  } finally {
+    if (repqoraCloudLoadingUserId === nextUserId) {
+      repqoraCloudLoadingUserId = undefined;
+    }
   }
 }
 
@@ -1145,10 +1101,9 @@ async function initializeRepqoraCloudSync() {
 
   await loadRepqoraCloudSession(data?.session || null);
 }
-
 function applyPreferences() {
   const prefs = getPreferences();
-  applyLanguageDirection(prefs.language || "en");
+
 
   const themes = {
     purple: ["#0b0911", "#14111d", "#a855f7", "#e879f9"],
@@ -1447,7 +1402,7 @@ function shell() {
     </aside>
     <div class="main-area">
       <header class="topbar"><span class="topbar-label" id="top-label">YOUR WORKOUT SPACE</span>
-      <div class="topbar-right"><button class="search-trigger" data-action="global-search">⌕ &nbsp; Search <span>Ctrl K</span></button><div class="avatar">R</div></div></header>
+      <div class="topbar-right"><button class="search-trigger" data-action="global-search">&nbsp; Search <span>Ctrl K</span></button><div class="avatar">R</div></div></header>
       <main class="main-content" id="page-content"></main>
     </div>
   </div>
@@ -1470,8 +1425,8 @@ function navigate(pageName) {
   document.getElementById("top-label").textContent = "REPQORA / " + pages[pageName][0].toUpperCase();
   try {
     document.getElementById("page-content").innerHTML = pages[pageName][2]();
-    translateDOM(root, getPreferences().language || "en");
-    observeTranslations(root, () => getPreferences().language || "en");
+
+
   } catch (error) {
     console.error("REPQORA PAGE ERROR:", error);
     document.getElementById("page-content").innerHTML =
@@ -1553,11 +1508,11 @@ function showExercise(name) {
        </div>
        <p><a target="_blank" rel="noopener noreferrer"
          href="${escapeHTML(youtube.url || "https://www.youtube.com/watch?v=" + youtube.videoId)}">
-         Watch on YouTube →
+         Watch on YouTube → →
        </a></p>`
     : `<a class="btn btn-primary" target="_blank" rel="noopener noreferrer"
          href="https://www.youtube.com/results?search_query=${encodeURIComponent(name + " exercise tutorial")}"
-       >Find demonstration on YouTube →</a>`;
+       >Find demonstration on YouTube → →</a>`;
 
   const instructions = guide?.execution?.length
     ? guide.execution
@@ -1776,54 +1731,7 @@ function openRepqoraSearch() {
   input.focus();
 }
 function handleClick(event) {
-  const languageToggle = event.target.closest("[data-language-toggle]");
-  if (languageToggle) {
-    const menu = document.querySelector("[data-language-menu]");
-    if (menu) {
-      menu.hidden = !menu.hidden;
 
-      if (!menu.hidden) {
-        repqoraLanguageLimit = 120;
-
-        const search = document.getElementById("repqora-language-search");
-        const results = document.getElementById("repqora-language-results");
-
-        if (search) search.value = "";
-        if (results) results.innerHTML = renderRepqoraLanguageOptions("");
-
-        search?.focus();
-      }
-    }
-    return;
-  }
-
-  if (event.target.closest("[data-language-more]")) {
-    repqoraLanguageLimit += 120;
-
-    const search = document.getElementById("repqora-language-search");
-    const results = document.getElementById("repqora-language-results");
-
-    if (results) {
-      results.innerHTML = renderRepqoraLanguageOptions(search?.value || "");
-    }
-    return;
-  }
-
-  const languageChoice = event.target.closest("[data-language-choice]");
-if (languageChoice) {
-  const prefs = getPreferences();
-  prefs.language = languageChoice.dataset.languageCode;
-
-  savePreferences(prefs);
-  applyLanguageDirection(prefs.language);
-  translateDOM(root, prefs.language);
-
-  navigate(state.selectedPage || "dashboard");
-  translateDOM(root, prefs.language);
-
-  notify("Language preference saved.");
-  return;
-}
 
   const actionEl = event.target.closest("[data-action]");
   if (!actionEl) return;
@@ -2362,15 +2270,7 @@ if (languageChoice) {
 }
 
 function handleInput(event) {
-  if (event.target.id === "repqora-language-search") {
-    repqoraLanguageLimit = 120;
 
-    const results = document.getElementById("repqora-language-results");
-    if (results) {
-      results.innerHTML = renderRepqoraLanguageOptions(event.target.value);
-    }
-    return;
-  }
 
   if (event.target.id === "exercise-search") {
     const value = event.target.value;
@@ -2394,31 +2294,7 @@ function handleInput(event) {
 }
 
 function handleChange(event) {
-  if (event.target.id === "repqora-language") {
-    const languages = {
-      "English":"en", "Ελληνικά":"el", "Español":"es",
-      "Français":"fr", "Deutsch":"de", "Italiano":"it",
-      "Português":"pt", "Русский":"ru", "Türkçe":"tr",
-      "العربية":"ar", "中文":"zh", "日本語":"ja",
-      "한국어":"ko", "हिन्दी":"hi", "Nederlands":"nl",
-      "Polski":"pl", "Svenska":"sv", "Dansk":"da",
-      "Norsk":"no", "Suomi":"fi", "Čeština":"cs",
-      "Română":"ro", "Українська":"uk", "עברית":"he",
-      "Bahasa Indonesia":"id", "ไทย":"th", "Tiếng Việt":"vi"
-    };
 
-    const selected = languages[event.target.value];
-    if (!selected) {
-      notify("Please select a language from the list.");
-      return;
-    }
-
-    const prefs = getPreferences();
-    prefs.language = selected;
-    savePreferences(prefs);
-    notify("Language preference saved.");
-    return;
-  }
 
   if (event.target.matches("[data-setdone]")) {
     const e = state.days[state.activeDay].exercises[Number(event.target.dataset.setdone)];
