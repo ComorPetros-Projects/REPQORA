@@ -16,11 +16,21 @@
     type="image/svg+xml"
     href="./icons/repqora.svg"
   />
+  <link rel="manifest" href="./manifest.webmanifest">
+  <link rel="apple-touch-icon" href="./icons/repqora-192.png">
   <script type="module" crossorigin src="./assets/index-CiWmYqUZ.js"></script>
 </head>
 
 <body>
   <div id="app"></div>
 
+  <script>
+    if ("serviceWorker" in navigator) {
+      window.addEventListener("load", () => {
+        navigator.serviceWorker.register("./sw.js", { scope: "./" })
+          .catch((error) => console.error("REPQORA service worker:", error));
+      });
+    }
+  </script>
 </body>
 </html>
