@@ -397,7 +397,7 @@ function renderActiveDay(index) {
       <div class="sets-table">
         <div class="set-head"><span>SET</span><span>TARGET REPS</span><span>WEIGHT</span><span>DONE</span></div>
         ${e.sets.map((s, si) => `
-          <div class="set-row"><span>${si + 1}</span><b>${s.reps}</b>
+          <div class="set-row"><span>${si + 1}</span><input type="number" min="0" step="1" placeholder="reps" value="${escapeHTML(s.reps)}" data-reps="${ei}" data-set="${si}">
           <input type="number" min="0" step="0.5" placeholder="kg"
           value="${escapeHTML(s.weight)}" data-weight="${ei}" data-set="${si}">
           <input type="checkbox" ${s.done ? "checked" : ""}
@@ -1221,8 +1221,8 @@ function shell() {
   .exercise-title{display:flex;align-items:center;gap:12px}.exercise-title h3{font-size:14px;margin:0 0 5px}.exercise-title small{color:var(--muted);font-size:11px}
   .sets-table{margin-top:17px}.set-head,.set-row{display:grid;grid-template-columns:.5fr 1fr 1fr .6fr;align-items:center;text-align:center;gap:10px;padding:9px}
   .set-head{color:var(--muted);font-size:9px;letter-spacing:1px;border-bottom:1px solid var(--line)}
-  .set-row{font-size:12px;border-bottom:1px solid #282230}.set-row input[type=number]{width:75px;max-width:100%;background:#0e0b15;border:1px solid var(--line);border-radius:6px;color:white;padding:7px;text-align:center}
-  input[type=checkbox]{accent-color:#a855f7;width:16px;height:16px}
+  .set-row{font-size:12px;border-bottom:1px solid #282230}.set-row input[type=number]{justify-self:center;width:75px;max-width:100%;background:#0e0b15;border:1px solid var(--line);border-radius:6px;color:white;padding:7px;text-align:center}
+  input[type=checkbox]{justify-self:center;accent-color:#a855f7;width:16px;height:16px}
   .exercise-actions{display:flex;gap:17px;flex-wrap:wrap;margin-top:13px}.text-btn{background:none;border:0;padding:4px 0;color:#c69aff;font-size:10px}
   .notes-panel textarea{width:100%;min-height:75px;margin-top:12px;background:#0e0b15;color:white;border:1px solid var(--line);border-radius:7px;padding:12px;resize:vertical}
   .notes-panel label{font-size:10px;letter-spacing:1px;color:var(--muted)}.notes-actions{text-align:right;margin-top:10px}
@@ -2284,6 +2284,16 @@ function handleInput(event) {
     const input = document.getElementById("exercise-search");
     input.focus();
     input.setSelectionRange(pos, pos);
+  }
+
+  if (event.target.matches("[data-reps]")) {
+    const exercise = state.days[state.activeDay].exercises[Number(event.target.dataset.reps)];
+    const set = exercise?.sets[Number(event.target.dataset.set)];
+    if (!set) return;
+
+    const value = event.target.value;
+    set.reps = value === "" ? "" : Math.max(0, Math.floor(Number(value)));
+    save();
   }
 
   if (event.target.matches("[data-weight]")) {
