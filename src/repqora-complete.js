@@ -995,6 +995,30 @@ function renderSettings() {
       </section>
 
       <section class="panel settings-panel">
+        <span class="eyebrow">DEVICE EXPERIENCE</span>
+        <h2>Device Mode</h2>
+
+        <label class="setting-label" for="repqora-device-mode">
+          Interface layout
+        </label>
+
+        <select id="repqora-device-mode" class="setting-control">
+          <option value="auto" ${getDeviceModePreference() === "auto" ? "selected" : ""}>Auto Detect</option>
+          <option value="desktop" ${getDeviceModePreference() === "desktop" ? "selected" : ""}>Desktop / Windows</option>
+          <option value="mobile" ${getDeviceModePreference() === "mobile" ? "selected" : ""}>Mobile / Phone</option>
+        </select>
+
+        <p class="muted">
+          Auto Detect adapts REPQORA to your available screen width.
+          You can also manually choose your preferred layout.
+        </p>
+
+        <p class="muted">
+          Your device mode is saved locally and does not change your account settings.
+        </p>
+      </section>
+
+      <section class="panel settings-panel">
         <span class="eyebrow">WORKOUT PREFERENCES</span>
         <h2>Training Units</h2>
         <label class="setting-label" for="repqora-units">Weight unit</label>
@@ -1459,6 +1483,54 @@ async function initializeRepqoraCloudSync() {
 
   await loadRepqoraCloudSession(data?.session || null);
 }
+
+const REPQORA_DEVICE_MODE_KEY = "repqora_device_mode_v1";
+
+function getDeviceModePreference() {
+  try {
+    const value = localStorage.getItem(REPQORA_DEVICE_MODE_KEY);
+    return ["auto", "desktop", "mobile"].includes(value) ? value : "auto";
+  } catch {
+    return "auto";
+  }
+}
+
+function applyDeviceMode() {
+  const preference = getDeviceModePreference();
+
+  const mobileQuery = window.matchMedia("(max-width: 760px)");
+  const resolvedMode = preference === "auto"
+    ? (mobileQuery.matches ? "mobile" : "desktop")
+    : preference;
+
+  document.documentElement.dataset.deviceMode = resolvedMode;
+  document.documentElement.dataset.devicePreference = preference;
+
+  return resolvedMode;
+}
+
+function setupDeviceModeDetection() {
+  if (window.__repqoraDeviceModeBound) return;
+
+  window.__repqoraDeviceModeBound = true;
+
+  const mobileQuery = window.matchMedia("(max-width: 760px)");
+
+  if (typeof mobileQuery.addEventListener === "function") {
+    mobileQuery.addEventListener("change", () => {
+      if (getDeviceModePreference() === "auto") {
+        applyDeviceMode();
+      }
+    });
+  } else if (typeof mobileQuery.addListener === "function") {
+    mobileQuery.addListener(() => {
+      if (getDeviceModePreference() === "auto") {
+        applyDeviceMode();
+      }
+    });
+  }
+}
+
 function applyPreferences() {
   const prefs = getPreferences();
 
@@ -2106,7 +2178,6 @@ function shell() {
   html[data-app-ui] .day-number,
   html[data-app-ui] .exercise-index,
   html[data-app-ui] .exercise-detail-meta span,
-  html[data-app-ui] .avatar,
   html[data-app-ui] .achievement-icon {
     background: var(--panel2) !important;
     color: var(--muted) !important;
@@ -2114,6 +2185,22 @@ function shell() {
     box-shadow: none !important;
   }
 
+
+  /* Preserve the account profile photo across all app themes */
+  html[data-app-ui] .topbar-right .avatar {
+    background-color: var(--panel2) !important;
+    background-repeat: no-repeat !important;
+    background-size: cover !important;
+    background-position: center !important;
+    color: var(--muted);
+    border: 1px solid var(--line);
+    overflow: hidden;
+  }
+
+  html[data-app-ui] .topbar-right .avatar.rq-has-photo {
+    background-color: transparent !important;
+    border: 2px solid var(--ui-accent) !important;
+  }
   html[data-app-ui] .set-row,
   html[data-app-ui] .set-head,
   html[data-app-ui] .schedule-row,
@@ -2604,6 +2691,350 @@ function shell() {
   /* END REPQORA DYNAMIC THEME COMPLETION */
   /* END REPQORA COMPLETE APP UI SYSTEM V2 */
 
+
+/* ==================================================
+   REPQORA DEVICE EXPERIENCE
+   Auto / Desktop / Mobile
+================================================== */
+
+/* MOBILE MODE */
+
+html[data-device-mode="mobile"] body {
+  overflow-x: hidden;
+  min-width: 0;
+}
+
+html[data-device-mode="mobile"] .app-shell {
+  display: block !important;
+  min-height: 100vh;
+  min-height: 100dvh;
+  padding-bottom: calc(76px + env(safe-area-inset-bottom));
+}
+
+html[data-device-mode="mobile"] .sidebar {
+  position: fixed !important;
+  z-index: 1000;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  top: auto;
+  width: 100%;
+  min-height: 0 !important;
+  height: auto;
+  padding: 7px 7px calc(7px + env(safe-area-inset-bottom)) !important;
+  display: block !important;
+  border-right: 0 !important;
+  border-top: 1px solid var(--line);
+  background: var(--ui-sidebar, var(--panel)) !important;
+}
+
+html[data-device-mode="mobile"] .sidebar .brand,
+html[data-device-mode="mobile"] .sidebar .nav-label,
+html[data-device-mode="mobile"] .sidebar .sidebar-bottom {
+  display: none !important;
+}
+
+html[data-device-mode="mobile"] .sidebar nav {
+  display: flex !important;
+  flex-direction: row;
+  align-items: stretch;
+  justify-content: flex-start;
+  gap: 3px;
+  width: 100%;
+  overflow-x: auto;
+  overflow-y: hidden;
+  scrollbar-width: none;
+  -webkit-overflow-scrolling: touch;
+}
+
+html[data-device-mode="mobile"] .sidebar nav::-webkit-scrollbar {
+  display: none;
+}
+
+html[data-device-mode="mobile"] .sidebar .nav-link {
+  display: flex !important;
+  flex: 0 0 auto;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  width: auto !important;
+  min-width: 62px;
+  min-height: 55px;
+  padding: 6px 7px !important;
+  margin: 0 !important;
+  border-radius: 9px;
+  font-size: 10px !important;
+  line-height: 1.2;
+  text-align: center;
+  white-space: nowrap;
+}
+
+html[data-device-mode="mobile"] .sidebar .nav-icon {
+  width: 21px;
+  height: 21px;
+  flex: 0 0 21px;
+}
+
+html[data-device-mode="mobile"] .main-area {
+  min-width: 0;
+  width: 100%;
+}
+
+html[data-device-mode="mobile"] .topbar {
+  position: sticky;
+  top: 0;
+  z-index: 50;
+  height: 60px !important;
+  padding: 0 14px !important;
+}
+
+html[data-device-mode="mobile"] .topbar-label {
+  font-size: 10px;
+  letter-spacing: .5px;
+}
+
+html[data-device-mode="mobile"] .topbar-right {
+  gap: 8px;
+}
+
+html[data-device-mode="mobile"] .search-trigger {
+  padding: 8px 10px;
+  font-size: 12px;
+}
+
+html[data-device-mode="mobile"] .main-content {
+  width: 100%;
+  max-width: none !important;
+  margin: 0;
+  padding: 20px 13px calc(30px + env(safe-area-inset-bottom)) !important;
+}
+
+html[data-device-mode="mobile"] .page-heading {
+  align-items: flex-start;
+  flex-direction: column;
+  gap: 10px;
+  margin-bottom: 20px;
+}
+
+html[data-device-mode="mobile"] .page-heading h1 {
+  font-size: clamp(23px, 7vw, 29px);
+  line-height: 1.2;
+}
+
+html[data-device-mode="mobile"] .welcome-panel {
+  padding: 21px 17px;
+  min-height: 145px;
+}
+
+html[data-device-mode="mobile"] .welcome-panel h2 {
+  font-size: 23px;
+}
+
+html[data-device-mode="mobile"] .welcome-mark {
+  font-size: 58px;
+}
+
+html[data-device-mode="mobile"] .stats-grid {
+  grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+  gap: 9px;
+}
+
+html[data-device-mode="mobile"] .stat-card {
+  min-width: 0;
+  padding: 13px 11px;
+}
+
+html[data-device-mode="mobile"] .stat-card strong {
+  font-size: 23px;
+}
+
+html[data-device-mode="mobile"] .content-grid {
+  grid-template-columns: minmax(0, 1fr) !important;
+  gap: 10px;
+}
+
+html[data-device-mode="mobile"] .settings-grid {
+  grid-template-columns: minmax(0, 1fr) !important;
+  gap: 12px;
+}
+
+html[data-device-mode="mobile"] .panel {
+  min-width: 0;
+  padding: 17px 14px;
+  margin-bottom: 12px;
+}
+
+html[data-device-mode="mobile"] .panel h2 {
+  font-size: 17px;
+}
+
+html[data-device-mode="mobile"] .library-grid {
+  grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+  gap: 9px;
+}
+
+html[data-device-mode="mobile"] input,
+html[data-device-mode="mobile"] select,
+html[data-device-mode="mobile"] textarea {
+  max-width: 100%;
+  min-width: 0;
+}
+
+html[data-device-mode="mobile"] .setting-control {
+  width: 100%;
+  min-height: 44px;
+}
+
+html[data-device-mode="mobile"] button {
+  touch-action: manipulation;
+}
+
+html[data-device-mode="mobile"] .btn-primary,
+html[data-device-mode="mobile"] .btn-secondary,
+html[data-device-mode="mobile"] .btn-quiet {
+  min-height: 42px;
+}
+
+html[data-device-mode="mobile"] .day-grid,
+html[data-device-mode="mobile"] .achievement-grid {
+  grid-template-columns: minmax(0, 1fr) !important;
+}
+
+html[data-device-mode="mobile"] .workout-toolbar {
+  align-items: stretch;
+  flex-direction: column;
+  gap: 10px;
+}
+
+html[data-device-mode="mobile"] .toolbar-actions {
+  width: 100%;
+  flex-wrap: wrap;
+}
+
+html[data-device-mode="mobile"] .inline-form {
+  flex-wrap: wrap;
+}
+
+html[data-device-mode="mobile"] .modal,
+html[data-device-mode="mobile"] .repqora-dialog,
+html[data-device-mode="mobile"] .repqora-search-modal {
+  max-width: calc(100vw - 20px);
+  max-height: calc(100dvh - 30px);
+  overflow-y: auto;
+}
+
+html[data-device-mode="mobile"] .set-head,
+html[data-device-mode="mobile"] .set-row {
+  gap: 5px;
+  font-size: 10px;
+}
+
+/* VERY SMALL PHONES */
+
+@media (max-width: 380px) {
+  html[data-device-mode="mobile"] .main-content {
+    padding-left: 10px !important;
+    padding-right: 10px !important;
+  }
+
+  html[data-device-mode="mobile"] .library-grid {
+    grid-template-columns: minmax(0, 1fr) !important;
+  }
+
+  html[data-device-mode="mobile"] .sidebar .nav-link {
+    min-width: 57px;
+    font-size: 9px !important;
+  }
+
+  html[data-device-mode="mobile"] .stat-card strong {
+    font-size: 20px;
+  }
+}
+
+/* DESKTOP MODE OVERRIDES */
+
+html[data-device-mode="desktop"] body {
+  overflow-x: auto;
+}
+
+html[data-device-mode="desktop"] .app-shell {
+  display: grid !important;
+  grid-template-columns: 250px minmax(0, 1fr) !important;
+  min-height: 100vh;
+  padding-bottom: 0;
+}
+
+html[data-device-mode="desktop"] .sidebar {
+  position: relative !important;
+  inset: auto !important;
+  width: auto !important;
+  min-height: 100vh !important;
+  height: auto;
+  padding: 28px 17px !important;
+  display: flex !important;
+  flex-direction: column;
+  border-top: 0 !important;
+  border-right: 1px solid var(--line) !important;
+}
+
+html[data-device-mode="desktop"] .sidebar .brand,
+html[data-device-mode="desktop"] .sidebar .sidebar-bottom {
+  display: block !important;
+}
+
+html[data-device-mode="desktop"] .sidebar .nav-label {
+  display: block !important;
+}
+
+html[data-device-mode="desktop"] .sidebar nav {
+  display: block !important;
+  overflow: visible;
+}
+
+html[data-device-mode="desktop"] .sidebar .nav-link {
+  display: flex !important;
+  flex-direction: row;
+  justify-content: flex-start;
+  align-items: center;
+  width: 100% !important;
+  min-height: 0;
+  padding: 12px !important;
+  margin: 2px 0 !important;
+  font-size: 13px !important;
+  text-align: left;
+}
+
+html[data-device-mode="desktop"] .main-area {
+  min-width: 0;
+}
+
+html[data-device-mode="desktop"] .main-content {
+  max-width: 1500px;
+  margin: auto;
+  padding: 34px 38px 70px;
+}
+
+/* TABLET ADAPTATION */
+
+@media (min-width: 761px) and (max-width: 1100px) {
+  html[data-device-mode="desktop"] .app-shell {
+    grid-template-columns: 200px minmax(0, 1fr) !important;
+  }
+
+  html[data-device-mode="desktop"] .main-content {
+    padding: 25px 20px 60px;
+  }
+
+  html[data-device-mode="desktop"] .stats-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  html[data-device-mode="desktop"] .content-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
 </style>
   <div class="app-shell">
     <aside class="sidebar">
@@ -2620,6 +3051,9 @@ function shell() {
   </div>
   <div id="modal-root"></div>
   <div id="toast-root"></div>`;
+
+  applyDeviceMode();
+  setupDeviceModeDetection();
 
   root.querySelectorAll("[data-page]").forEach(b => b.addEventListener("click", () => navigate(b.dataset.page)));
   root.addEventListener("click", handleClick);
@@ -4124,6 +4558,31 @@ if (event.target.id === "exercise-search") {
 
 function handleChange(event) {
 
+  if (event.target.id === "repqora-device-mode") {
+    const mode = event.target.value;
+
+    if (!["auto", "desktop", "mobile"].includes(mode)) {
+      return;
+    }
+
+    try {
+      localStorage.setItem(REPQORA_DEVICE_MODE_KEY, mode);
+    } catch (error) {
+      console.error("Could not save REPQORA device mode:", error);
+      notify("Could not save device preference.");
+      return;
+    }
+
+    applyDeviceMode();
+
+    notify(
+      mode === "auto" ? "Automatic device detection enabled." :
+      mode === "mobile" ? "Mobile mode enabled." :
+      "Desktop mode enabled."
+    );
+
+    return;
+  }
 
     if (event.target.matches("[data-planner-schedule]")) {
     const day = event.target.dataset.plannerSchedule;

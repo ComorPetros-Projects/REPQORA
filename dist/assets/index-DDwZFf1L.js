@@ -994,6 +994,30 @@ Resources:`;for(let t of c){if(!t||typeof t!=`string`)throw Error(`@supabase/aut
       </section>
 
       <section class="panel settings-panel">
+        <span class="eyebrow">DEVICE EXPERIENCE</span>
+        <h2>Device Mode</h2>
+
+        <label class="setting-label" for="repqora-device-mode">
+          Interface layout
+        </label>
+
+        <select id="repqora-device-mode" class="setting-control">
+          <option value="auto" ${zo()===`auto`?`selected`:``}>Auto Detect</option>
+          <option value="desktop" ${zo()===`desktop`?`selected`:``}>Desktop / Windows</option>
+          <option value="mobile" ${zo()===`mobile`?`selected`:``}>Mobile / Phone</option>
+        </select>
+
+        <p class="muted">
+          Auto Detect adapts REPQORA to your available screen width.
+          You can also manually choose your preferred layout.
+        </p>
+
+        <p class="muted">
+          Your device mode is saved locally and does not change your account settings.
+        </p>
+      </section>
+
+      <section class="panel settings-panel">
         <span class="eyebrow">WORKOUT PREFERENCES</span>
         <h2>Training Units</h2>
         <label class="setting-label" for="repqora-units">Weight unit</label>
@@ -1088,7 +1112,7 @@ Resources:`;for(let t of c){if(!t||typeof t!=`string`)throw Error(`@supabase/aut
         </div>
       `}
     </div>
-  `)}var So={dashboard:[`Dashboard`,`Overview`,Qa],workouts:[`Your Training Program`,`Build your routine. Track your progress.`,$a],active:[`Active Workout`,`Track your session`,()=>oo(H.activeDay)],exercises:[`Exercise Library`,`Browse exercises`,()=>so()],planner:[`Planner`,`Weekly schedule`,ho],history:[`Workout History`,`Your completed sessions`,yo],"history-detail":[`Workout Details`,`Review every exercise and set`,bo],records:[`Personal Records`,`Your recorded progress`,xo],analytics:[`Analytics`,`Training statistics`,go],achievements:[`Achievements`,`Your milestones`,_o],settings:[`Settings`,`Workspace settings`,vo]},Co=[[`dashboard`,`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="3" width="8" height="8" rx="2"/><rect x="13" y="3" width="8" height="5" rx="2"/><rect x="13" y="10" width="8" height="11" rx="2"/><rect x="3" y="13" width="8" height="8" rx="2"/></svg>`,`Dashboard`],[`workouts`,`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M6 6v12M18 6v12M3 9v6M21 9v6M6 12h12"/></svg>`,`Workouts`],[`active`,`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M2 12h4l3-8 5 16 3-8h5"/></svg>`,`Active Workout`],[`exercises`,`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 4h16v16H4zM8 8h8M8 12h8M8 16h5"/></svg>`,`Exercise Library`],[`planner`,`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M16 3v4M8 3v4M3 10h18"/></svg>`,`Planner`],[`history`,`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 12a9 9 0 1 0 2.6-6.4L3 8M3 3v5h5M12 7v5l3 2"/></svg>`,`Workout History`],[`records`,`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M8 21h8M12 17v4M7 4H4v3a5 5 0 0 0 5 5M17 4h3v3a5 5 0 0 1-5 5M7 3h10v7a5 5 0 0 1-10 0z"/></svg>`,`Personal Records`],[`analytics`,`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 3v18h18M7 14l4-4 3 3 6-7"/></svg>`,`Analytics`],[`achievements`,`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="8" r="5"/><path d="m8.5 12-1 9 3.5-2 3.5 2-1-9"/></svg>`,`Achievements`],[`settings`,`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="3"/><path d="M19 13.5l2 1.5-2 3-2.5-1a8 8 0 0 1-2 1l-.5 2.5h-4L9.5 18a8 8 0 0 1-2-1L5 18l-2-3 2-1.5a8 8 0 0 1 0-3L3 9l2-3 2.5 1a8 8 0 0 1 2-1L10 3.5h4L14.5 6a8 8 0 0 1 2 1L19 6l2 3-2 1.5a8 8 0 0 1 0 3z"/></svg>`,`Settings`]],wo=document.getElementById(`app`);if(!wo)throw Error(`REPQORA: #app element was not found.`);function X(){let e={theme:`purple`,language:`en`,font:`normal`,units:`kg`,density:`comfortable`,motion:`full`,appUi:`midnight`};if(!Z||!Ka)return e;try{return{...e,...JSON.parse(localStorage.getItem(Ka)||`{}`)}}catch{return e}}function To(e){Z&&Ka&&(localStorage.setItem(Ka,JSON.stringify(e)),Ro(),Po())}var Eo=null,Do=null,Oo=!1,ko=!1,Z=!1,Ao=void 0;function jo(e){Ga=e?`${Ua}:user:${e}`:`${Ua}:guest`,Ka=e?`repqora_preferences_v1:user:${e}`:`repqora_preferences_v1:guest`}function Mo(e){try{let t=typeof e==`string`?JSON.parse(e):e;return t&&Array.isArray(t.days)?t:null}catch{return null}}function No(e){try{let t=JSON.parse(e||`null`);return t&&typeof t==`object`&&!Array.isArray(t)?t:null}catch{return null}}function Po(){Z&&Eo&&(Do&&clearTimeout(Do),Do=setTimeout(()=>{Do=null,Fo()},900))}async function Fo(){if(Z&&Eo){if(Oo)ko=!0;else{Oo=!0;try{do{ko=!1;let e=Eo;if(!e||!Z)break;let t=JSON.parse(JSON.stringify(H)),n=X(),{error:r}=await V.from(`repqora_user_data`).upsert({user_id:e,workout_data:t,preferences:n,updated_at:new Date().toISOString()},{onConflict:`user_id`});if(r)throw r}while(ko&&Z&&Eo)}catch(e){console.error(`REPQORA cloud save failed:`,e)}finally{Oo=!1,ko&&Z&&Eo&&(ko=!1,Fo())}}}}async function Io(e){let t=e?.user||null,n=t?.id||null;if(Eo!==n||!Z&&Ao!==n){if(Z=!1,Do&&=(clearTimeout(Do),null),ko=!1,Eo=n,Ao=n,!t)jo(null),H=Mo(localStorage.getItem(Ga))||Wa(),Z=!0,Ao=void 0,Ro(),Q(So[H.selectedPage]?H.selectedPage:`dashboard`);else{jo(t.id),H=Mo(localStorage.getItem(Ga))||Wa(),Ro(),Q(So[H.selectedPage]?H.selectedPage:`dashboard`);try{let{data:e,error:n}=await V.from(`repqora_user_data`).select(`workout_data, preferences`).eq(`user_id`,t.id).maybeSingle();if(n)throw n;if(Eo!==t.id)return;let r=Mo(localStorage.getItem(Ga)),i=Mo(localStorage.getItem(Ua));H=Mo(e?.workout_data)||r||i||Wa();let a=No(localStorage.getItem(Ka)),o=No(localStorage.getItem(`repqora_preferences_v1`)),s=No(e?.preferences),c=s&&Object.keys(s).length>0?s:a||o;c&&localStorage.setItem(Ka,JSON.stringify(c)),localStorage.setItem(Ga,JSON.stringify(H)),localStorage.removeItem(Ua),localStorage.removeItem(`repqora_preferences_v1`),Z=!0,Ao=void 0,Ro(),Q(So[H.selectedPage]?H.selectedPage:`dashboard`),e||(await Fo(),console.info(`REPQORA: first account cloud backup attempted.`)),console.info(`REPQORA: account data loaded.`)}catch(e){Eo===t.id&&(Z=!1,Ao=void 0),console.error(`REPQORA cloud sync failed:`,e)}finally{Ao===n&&(Ao=void 0)}}}}async function Lo(){V.auth.onAuthStateChange((e,t)=>{window.setTimeout(()=>{Io(t)},0)});let{data:e,error:t}=await V.auth.getSession();t?console.error(`REPQORA cloud session error:`,t):await Io(e?.session||null)}function Ro(){let e=X(),t={purple:[`#a855f7`,`#e879f9`],blue:[`#38a9ff`,`#78d5ff`],green:[`#35c78a`,`#78e6b5`],red:[`#e34c68`,`#ff8ba0`],sunset:[`#e58a42`,`#ffc078`],cyan:[`#06d6e8`,`#80f5ff`],pink:[`#ff3fa4`,`#ff8acb`],gold:[`#e5b341`,`#ffe08a`],orange:[`#ff812e`,`#ffb16b`],teal:[`#14b8a6`,`#67e8d5`],violet:[`#7c3aed`,`#b69aff`],lime:[`#a3d92f`,`#d4ff70`],coral:[`#ff705f`,`#ffaaa0`],ruby:[`#dc264f`,`#ff7998`],sapphire:[`#315fe8`,`#82a5ff`],lavender:[`#b69cff`,`#e0d1ff`],copper:[`#bd7545`,`#e5aa7d`],magenta:[`#d946ef`,`#f0abfc`],arctic:[`#65c7ff`,`#b4e7ff`],cherry:[`#ed4264`,`#ff91a5`],mint:[`#43d9a3`,`#a0f4d0`],indigo:[`#5865f2`,`#9ba4ff`],lemon:[`#d6c928`,`#fff27a`],platinum:[`#aeb8c7`,`#e2e8f0`],blood:[`#e04425`,`#ff875f`],icefire:[`#3ddbd9`,`#ff668c`],electric:[`#245bff`,`#55c8ff`],peach:[`#ff9b80`,`#ffd0b8`],jade:[`#16a36a`,`#70e6a8`],amethyst:[`#9966cc`,`#d6a8ff`]},n=t[e.theme]||t.purple,r=document.documentElement.style,i={midnight:{bg:`#111014`,panel:`#19171d`,panel2:`#222027`,line:`#302d35`,text:`#f5f3f7`,muted:`#aaa5b0`,sidebar:`#151318`,topbar:`#151318`,radius:`11px`,shadow:`0 4px 18px rgba(0,0,0,.14)`},dark:{bg:`#111315`,panel:`#1b1e21`,panel2:`#25292d`,line:`#343a40`,text:`#f1f3f5`,muted:`#a0a7af`,sidebar:`#171a1d`,topbar:`#171a1d`,radius:`8px`,shadow:`0 4px 16px rgba(0,0,0,.16)`},light:{bg:`#f3f5f8`,panel:`#ffffff`,panel2:`#f1f3f6`,line:`#dce1e8`,text:`#202630`,muted:`#707987`,sidebar:`#ffffff`,topbar:`#ffffff`,radius:`11px`,shadow:`0 3px 14px rgba(30,40,55,.045)`},glass:{bg:`#111722`,panel:`rgba(31,39,52,.78)`,panel2:`rgba(42,52,68,.72)`,line:`rgba(190,205,225,.15)`,text:`#edf1f7`,muted:`#a7b0bf`,sidebar:`rgba(22,29,41,.92)`,topbar:`rgba(22,29,41,.90)`,radius:`15px`,shadow:`0 8px 26px rgba(0,0,0,.16)`},cyber:{bg:`#101518`,panel:`#171f22`,panel2:`#202a2d`,line:`#344347`,text:`#edf4f3`,muted:`#9eafad`,sidebar:`#131b1e`,topbar:`#131b1e`,radius:`5px`,shadow:`0 3px 14px rgba(0,0,0,.16)`},luxury:{bg:`#171612`,panel:`#211f1a`,panel2:`#2a2721`,line:`#403b30`,text:`#f2eee5`,muted:`#b4ac9d`,sidebar:`#1b1915`,topbar:`#1b1915`,radius:`7px`,shadow:`0 5px 18px rgba(0,0,0,.18)`},gradient:{bg:`#15141b`,panel:`#201e27`,panel2:`#292631`,line:`#3a3644`,text:`#f3f0f7`,muted:`#aaa4b5`,sidebar:`#19171f`,topbar:`#19171f`,radius:`13px`,shadow:`0 4px 18px rgba(0,0,0,.15)`},mono:{bg:`#111111`,panel:`#1c1c1c`,panel2:`#272727`,line:`#3a3a3a`,text:`#f2f2f2`,muted:`#a5a5a5`,sidebar:`#151515`,topbar:`#151515`,radius:`5px`,shadow:`none`},"soft-beige":{bg:`#f4f0e8`,panel:`#fffdf8`,panel2:`#eee8dc`,line:`#ded5c7`,text:`#302c26`,muted:`#82796d`,sidebar:`#fffdf8`,topbar:`#fffdf8`,radius:`13px`,shadow:`0 4px 16px rgba(70,55,35,.06)`},"deep-navy":{bg:`#101827`,panel:`#182438`,panel2:`#223149`,line:`#30415a`,text:`#edf2fa`,muted:`#a0aec2`,sidebar:`#141f31`,topbar:`#141f31`,radius:`9px`,shadow:`0 5px 18px rgba(0,0,0,.18)`},forest:{bg:`#101914`,panel:`#19251e`,panel2:`#233229`,line:`#35483b`,text:`#edf3ee`,muted:`#a3b2a7`,sidebar:`#141f18`,topbar:`#141f18`,radius:`10px`,shadow:`0 5px 18px rgba(0,0,0,.16)`},burgundy:{bg:`#1b1217`,panel:`#281b22`,panel2:`#35252d`,line:`#49333e`,text:`#f5edf0`,muted:`#bba9b0`,sidebar:`#21171c`,topbar:`#21171c`,radius:`9px`,shadow:`0 5px 18px rgba(0,0,0,.18)`},slate:{bg:`#181d24`,panel:`#222a34`,panel2:`#2c3642`,line:`#3b4857`,text:`#edf1f5`,muted:`#a5b0bc`,sidebar:`#1c242d`,topbar:`#1c242d`,radius:`8px`,shadow:`0 4px 16px rgba(0,0,0,.16)`},rose:{bg:`#f7f0f2`,panel:`#ffffff`,panel2:`#f1e7eb`,line:`#e5d6dd`,text:`#30252b`,muted:`#887780`,sidebar:`#ffffff`,topbar:`#ffffff`,radius:`13px`,shadow:`0 4px 16px rgba(90,45,65,.06)`},amber:{bg:`#191710`,panel:`#242117`,panel2:`#302c20`,line:`#49412e`,text:`#f5f0e3`,muted:`#b7ad96`,sidebar:`#1e1c14`,topbar:`#1e1c14`,radius:`8px`,shadow:`0 5px 18px rgba(0,0,0,.18)`},ice:{bg:`#eef3f7`,panel:`#ffffff`,panel2:`#e5edf3`,line:`#d3dfe8`,text:`#253440`,muted:`#718391`,sidebar:`#ffffff`,topbar:`#ffffff`,radius:`12px`,shadow:`0 4px 16px rgba(40,70,95,.05)`},obsidian:{bg:`#08090c`,panel:`#111318`,panel2:`#1a1d24`,line:`#292d36`,text:`#f4f5f7`,muted:`#969daa`,sidebar:`#0c0e12`,topbar:`#0c0e12`,radius:`6px`,shadow:`0 8px 25px rgba(0,0,0,.35)`},amoled:{bg:`#000000`,panel:`#080808`,panel2:`#121212`,line:`#252525`,text:`#ffffff`,muted:`#999999`,sidebar:`#000000`,topbar:`#000000`,radius:`4px`,shadow:`none`},nordic:{bg:`#e9eff4`,panel:`#f8fafc`,panel2:`#dfe8ef`,line:`#cbd8e2`,text:`#263746`,muted:`#718596`,sidebar:`#dce6ee`,topbar:`#f8fafc`,radius:`10px`,shadow:`0 5px 18px rgba(40,65,85,.08)`},sakura:{bg:`#21131d`,panel:`#30202d`,panel2:`#402b3b`,line:`#604257`,text:`#fff0f7`,muted:`#c6a7b8`,sidebar:`#291a25`,topbar:`#291a25`,radius:`18px`,shadow:`0 8px 25px rgba(0,0,0,.2)`},aurora:{bg:`#0b1720`,panel:`#12232c`,panel2:`#1b343b`,line:`#315052`,text:`#e8fff8`,muted:`#9bbdb5`,sidebar:`#0d1d25`,topbar:`#0d1d25`,radius:`16px`,shadow:`0 0 25px rgba(35,210,170,.08)`},carbon:{bg:`#17191b`,panel:`#222528`,panel2:`#2c3033`,line:`#41464a`,text:`#f1f3f4`,muted:`#a2a8ac`,sidebar:`#1b1e20`,topbar:`#1b1e20`,radius:`3px`,shadow:`0 5px 15px rgba(0,0,0,.3)`},paper:{bg:`#eee9df`,panel:`#faf7ef`,panel2:`#e7e0d3`,line:`#d2c8b7`,text:`#302c25`,muted:`#817969`,sidebar:`#e5ddcf`,topbar:`#faf7ef`,radius:`2px`,shadow:`0 3px 12px rgba(65,50,30,.08)`},retro:{bg:`#201b17`,panel:`#302820`,panel2:`#40352a`,line:`#62503b`,text:`#f7e8c9`,muted:`#c0aa83`,sidebar:`#282119`,topbar:`#282119`,radius:`2px`,shadow:`4px 4px 0 rgba(0,0,0,.22)`},material:{bg:`#171923`,panel:`#242735`,panel2:`#303446`,line:`#454a60`,text:`#f1f0f8`,muted:`#a7a9bd`,sidebar:`#1e2130`,topbar:`#242735`,radius:`16px`,shadow:`0 5px 18px rgba(0,0,0,.22)`},industrial:{bg:`#202326`,panel:`#2b3034`,panel2:`#383f44`,line:`#515b61`,text:`#f1f3f4`,muted:`#aab2b6`,sidebar:`#252a2e`,topbar:`#252a2e`,radius:`4px`,shadow:`0 5px 14px rgba(0,0,0,.25)`},holographic:{bg:`#10101e`,panel:`#1c1b31`,panel2:`#292541`,line:`#51466e`,text:`#f6f0ff`,muted:`#b9afd1`,sidebar:`#17152a`,topbar:`#17152a`,radius:`18px`,shadow:`0 0 22px rgba(150,90,255,.13)`},neumorphism:{bg:`#252a33`,panel:`#303641`,panel2:`#363d49`,line:`#424b59`,text:`#edf1f7`,muted:`#aab4c3`,sidebar:`#2c323c`,topbar:`#2c323c`,radius:`20px`,shadow:`7px 7px 16px rgba(0,0,0,.25), -5px -5px 14px rgba(255,255,255,.035)`}},a=i[e.appUi]?e.appUi:`midnight`,o=i[a];document.documentElement.dataset.appUi=a,r.setProperty(`--bg`,o.bg),r.setProperty(`--panel`,o.panel),r.setProperty(`--panel2`,o.panel2),r.setProperty(`--line`,o.line),r.setProperty(`--text`,o.text),r.setProperty(`--muted`,o.muted),r.setProperty(`--ui-sidebar`,o.sidebar),r.setProperty(`--ui-topbar`,o.topbar),r.setProperty(`--ui-radius`,o.radius),r.setProperty(`--ui-shadow`,o.shadow),r.setProperty(`--ui-accent`,n[0]),r.setProperty(`--ui-accent2`,n[1]),r.setProperty(`--ui-accent-soft`,`color-mix(in srgb, `+n[0]+` 15%, transparent)`),r.setProperty(`--ui-accent-border`,`color-mix(in srgb, `+n[0]+` 42%, `+o.line+`)`),r.setProperty(`--ui-track`,`color-mix(in srgb, `+o.text+` 10%, `+o.panel2+`)`),r.setProperty(`color-scheme`,[`light`,`soft-beige`,`rose`,`ice`,`nordic`,`paper`].includes(a)?`light`:`dark`),r.setProperty(`--purple`,n[0]),r.setProperty(`--pink`,n[1]),document.body.style.fontSize=e.font===`small`?`13px`:e.font===`large`?`16px`:`14px`,document.querySelectorAll(`input[placeholder="kg"]`).forEach(t=>{t.placeholder=e.units}),document.body.classList.toggle(`repqora-compact`,e.density===`compact`),document.body.classList.toggle(`repqora-reduced-motion`,e.motion===`reduced`)}function zo(){wo.innerHTML=`
+  `)}var So={dashboard:[`Dashboard`,`Overview`,Qa],workouts:[`Your Training Program`,`Build your routine. Track your progress.`,$a],active:[`Active Workout`,`Track your session`,()=>oo(H.activeDay)],exercises:[`Exercise Library`,`Browse exercises`,()=>so()],planner:[`Planner`,`Weekly schedule`,ho],history:[`Workout History`,`Your completed sessions`,yo],"history-detail":[`Workout Details`,`Review every exercise and set`,bo],records:[`Personal Records`,`Your recorded progress`,xo],analytics:[`Analytics`,`Training statistics`,go],achievements:[`Achievements`,`Your milestones`,_o],settings:[`Settings`,`Workspace settings`,vo]},Co=[[`dashboard`,`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="3" width="8" height="8" rx="2"/><rect x="13" y="3" width="8" height="5" rx="2"/><rect x="13" y="10" width="8" height="11" rx="2"/><rect x="3" y="13" width="8" height="8" rx="2"/></svg>`,`Dashboard`],[`workouts`,`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M6 6v12M18 6v12M3 9v6M21 9v6M6 12h12"/></svg>`,`Workouts`],[`active`,`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M2 12h4l3-8 5 16 3-8h5"/></svg>`,`Active Workout`],[`exercises`,`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 4h16v16H4zM8 8h8M8 12h8M8 16h5"/></svg>`,`Exercise Library`],[`planner`,`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M16 3v4M8 3v4M3 10h18"/></svg>`,`Planner`],[`history`,`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 12a9 9 0 1 0 2.6-6.4L3 8M3 3v5h5M12 7v5l3 2"/></svg>`,`Workout History`],[`records`,`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M8 21h8M12 17v4M7 4H4v3a5 5 0 0 0 5 5M17 4h3v3a5 5 0 0 1-5 5M7 3h10v7a5 5 0 0 1-10 0z"/></svg>`,`Personal Records`],[`analytics`,`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 3v18h18M7 14l4-4 3 3 6-7"/></svg>`,`Analytics`],[`achievements`,`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="8" r="5"/><path d="m8.5 12-1 9 3.5-2 3.5 2-1-9"/></svg>`,`Achievements`],[`settings`,`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="3"/><path d="M19 13.5l2 1.5-2 3-2.5-1a8 8 0 0 1-2 1l-.5 2.5h-4L9.5 18a8 8 0 0 1-2-1L5 18l-2-3 2-1.5a8 8 0 0 1 0-3L3 9l2-3 2.5 1a8 8 0 0 1 2-1L10 3.5h4L14.5 6a8 8 0 0 1 2 1L19 6l2 3-2 1.5a8 8 0 0 1 0 3z"/></svg>`,`Settings`]],wo=document.getElementById(`app`);if(!wo)throw Error(`REPQORA: #app element was not found.`);function X(){let e={theme:`purple`,language:`en`,font:`normal`,units:`kg`,density:`comfortable`,motion:`full`,appUi:`midnight`};if(!Z||!Ka)return e;try{return{...e,...JSON.parse(localStorage.getItem(Ka)||`{}`)}}catch{return e}}function To(e){Z&&Ka&&(localStorage.setItem(Ka,JSON.stringify(e)),Ho(),Po())}var Eo=null,Do=null,Oo=!1,ko=!1,Z=!1,Ao=void 0;function jo(e){Ga=e?`${Ua}:user:${e}`:`${Ua}:guest`,Ka=e?`repqora_preferences_v1:user:${e}`:`repqora_preferences_v1:guest`}function Mo(e){try{let t=typeof e==`string`?JSON.parse(e):e;return t&&Array.isArray(t.days)?t:null}catch{return null}}function No(e){try{let t=JSON.parse(e||`null`);return t&&typeof t==`object`&&!Array.isArray(t)?t:null}catch{return null}}function Po(){Z&&Eo&&(Do&&clearTimeout(Do),Do=setTimeout(()=>{Do=null,Fo()},900))}async function Fo(){if(Z&&Eo){if(Oo)ko=!0;else{Oo=!0;try{do{ko=!1;let e=Eo;if(!e||!Z)break;let t=JSON.parse(JSON.stringify(H)),n=X(),{error:r}=await V.from(`repqora_user_data`).upsert({user_id:e,workout_data:t,preferences:n,updated_at:new Date().toISOString()},{onConflict:`user_id`});if(r)throw r}while(ko&&Z&&Eo)}catch(e){console.error(`REPQORA cloud save failed:`,e)}finally{Oo=!1,ko&&Z&&Eo&&(ko=!1,Fo())}}}}async function Io(e){let t=e?.user||null,n=t?.id||null;if(Eo!==n||!Z&&Ao!==n){if(Z=!1,Do&&=(clearTimeout(Do),null),ko=!1,Eo=n,Ao=n,!t)jo(null),H=Mo(localStorage.getItem(Ga))||Wa(),Z=!0,Ao=void 0,Ho(),Q(So[H.selectedPage]?H.selectedPage:`dashboard`);else{jo(t.id),H=Mo(localStorage.getItem(Ga))||Wa(),Ho(),Q(So[H.selectedPage]?H.selectedPage:`dashboard`);try{let{data:e,error:n}=await V.from(`repqora_user_data`).select(`workout_data, preferences`).eq(`user_id`,t.id).maybeSingle();if(n)throw n;if(Eo!==t.id)return;let r=Mo(localStorage.getItem(Ga)),i=Mo(localStorage.getItem(Ua));H=Mo(e?.workout_data)||r||i||Wa();let a=No(localStorage.getItem(Ka)),o=No(localStorage.getItem(`repqora_preferences_v1`)),s=No(e?.preferences),c=s&&Object.keys(s).length>0?s:a||o;c&&localStorage.setItem(Ka,JSON.stringify(c)),localStorage.setItem(Ga,JSON.stringify(H)),localStorage.removeItem(Ua),localStorage.removeItem(`repqora_preferences_v1`),Z=!0,Ao=void 0,Ho(),Q(So[H.selectedPage]?H.selectedPage:`dashboard`),e||(await Fo(),console.info(`REPQORA: first account cloud backup attempted.`)),console.info(`REPQORA: account data loaded.`)}catch(e){Eo===t.id&&(Z=!1,Ao=void 0),console.error(`REPQORA cloud sync failed:`,e)}finally{Ao===n&&(Ao=void 0)}}}}async function Lo(){V.auth.onAuthStateChange((e,t)=>{window.setTimeout(()=>{Io(t)},0)});let{data:e,error:t}=await V.auth.getSession();t?console.error(`REPQORA cloud session error:`,t):await Io(e?.session||null)}var Ro=`repqora_device_mode_v1`;function zo(){try{let e=localStorage.getItem(Ro);return[`auto`,`desktop`,`mobile`].includes(e)?e:`auto`}catch{return`auto`}}function Bo(){let e=zo(),t=window.matchMedia(`(max-width: 760px)`),n=e===`auto`?t.matches?`mobile`:`desktop`:e;return document.documentElement.dataset.deviceMode=n,document.documentElement.dataset.devicePreference=e,n}function Vo(){if(window.__repqoraDeviceModeBound)return;window.__repqoraDeviceModeBound=!0;let e=window.matchMedia(`(max-width: 760px)`);typeof e.addEventListener==`function`?e.addEventListener(`change`,()=>{zo()===`auto`&&Bo()}):typeof e.addListener==`function`&&e.addListener(()=>{zo()===`auto`&&Bo()})}function Ho(){let e=X(),t={purple:[`#a855f7`,`#e879f9`],blue:[`#38a9ff`,`#78d5ff`],green:[`#35c78a`,`#78e6b5`],red:[`#e34c68`,`#ff8ba0`],sunset:[`#e58a42`,`#ffc078`],cyan:[`#06d6e8`,`#80f5ff`],pink:[`#ff3fa4`,`#ff8acb`],gold:[`#e5b341`,`#ffe08a`],orange:[`#ff812e`,`#ffb16b`],teal:[`#14b8a6`,`#67e8d5`],violet:[`#7c3aed`,`#b69aff`],lime:[`#a3d92f`,`#d4ff70`],coral:[`#ff705f`,`#ffaaa0`],ruby:[`#dc264f`,`#ff7998`],sapphire:[`#315fe8`,`#82a5ff`],lavender:[`#b69cff`,`#e0d1ff`],copper:[`#bd7545`,`#e5aa7d`],magenta:[`#d946ef`,`#f0abfc`],arctic:[`#65c7ff`,`#b4e7ff`],cherry:[`#ed4264`,`#ff91a5`],mint:[`#43d9a3`,`#a0f4d0`],indigo:[`#5865f2`,`#9ba4ff`],lemon:[`#d6c928`,`#fff27a`],platinum:[`#aeb8c7`,`#e2e8f0`],blood:[`#e04425`,`#ff875f`],icefire:[`#3ddbd9`,`#ff668c`],electric:[`#245bff`,`#55c8ff`],peach:[`#ff9b80`,`#ffd0b8`],jade:[`#16a36a`,`#70e6a8`],amethyst:[`#9966cc`,`#d6a8ff`]},n=t[e.theme]||t.purple,r=document.documentElement.style,i={midnight:{bg:`#111014`,panel:`#19171d`,panel2:`#222027`,line:`#302d35`,text:`#f5f3f7`,muted:`#aaa5b0`,sidebar:`#151318`,topbar:`#151318`,radius:`11px`,shadow:`0 4px 18px rgba(0,0,0,.14)`},dark:{bg:`#111315`,panel:`#1b1e21`,panel2:`#25292d`,line:`#343a40`,text:`#f1f3f5`,muted:`#a0a7af`,sidebar:`#171a1d`,topbar:`#171a1d`,radius:`8px`,shadow:`0 4px 16px rgba(0,0,0,.16)`},light:{bg:`#f3f5f8`,panel:`#ffffff`,panel2:`#f1f3f6`,line:`#dce1e8`,text:`#202630`,muted:`#707987`,sidebar:`#ffffff`,topbar:`#ffffff`,radius:`11px`,shadow:`0 3px 14px rgba(30,40,55,.045)`},glass:{bg:`#111722`,panel:`rgba(31,39,52,.78)`,panel2:`rgba(42,52,68,.72)`,line:`rgba(190,205,225,.15)`,text:`#edf1f7`,muted:`#a7b0bf`,sidebar:`rgba(22,29,41,.92)`,topbar:`rgba(22,29,41,.90)`,radius:`15px`,shadow:`0 8px 26px rgba(0,0,0,.16)`},cyber:{bg:`#101518`,panel:`#171f22`,panel2:`#202a2d`,line:`#344347`,text:`#edf4f3`,muted:`#9eafad`,sidebar:`#131b1e`,topbar:`#131b1e`,radius:`5px`,shadow:`0 3px 14px rgba(0,0,0,.16)`},luxury:{bg:`#171612`,panel:`#211f1a`,panel2:`#2a2721`,line:`#403b30`,text:`#f2eee5`,muted:`#b4ac9d`,sidebar:`#1b1915`,topbar:`#1b1915`,radius:`7px`,shadow:`0 5px 18px rgba(0,0,0,.18)`},gradient:{bg:`#15141b`,panel:`#201e27`,panel2:`#292631`,line:`#3a3644`,text:`#f3f0f7`,muted:`#aaa4b5`,sidebar:`#19171f`,topbar:`#19171f`,radius:`13px`,shadow:`0 4px 18px rgba(0,0,0,.15)`},mono:{bg:`#111111`,panel:`#1c1c1c`,panel2:`#272727`,line:`#3a3a3a`,text:`#f2f2f2`,muted:`#a5a5a5`,sidebar:`#151515`,topbar:`#151515`,radius:`5px`,shadow:`none`},"soft-beige":{bg:`#f4f0e8`,panel:`#fffdf8`,panel2:`#eee8dc`,line:`#ded5c7`,text:`#302c26`,muted:`#82796d`,sidebar:`#fffdf8`,topbar:`#fffdf8`,radius:`13px`,shadow:`0 4px 16px rgba(70,55,35,.06)`},"deep-navy":{bg:`#101827`,panel:`#182438`,panel2:`#223149`,line:`#30415a`,text:`#edf2fa`,muted:`#a0aec2`,sidebar:`#141f31`,topbar:`#141f31`,radius:`9px`,shadow:`0 5px 18px rgba(0,0,0,.18)`},forest:{bg:`#101914`,panel:`#19251e`,panel2:`#233229`,line:`#35483b`,text:`#edf3ee`,muted:`#a3b2a7`,sidebar:`#141f18`,topbar:`#141f18`,radius:`10px`,shadow:`0 5px 18px rgba(0,0,0,.16)`},burgundy:{bg:`#1b1217`,panel:`#281b22`,panel2:`#35252d`,line:`#49333e`,text:`#f5edf0`,muted:`#bba9b0`,sidebar:`#21171c`,topbar:`#21171c`,radius:`9px`,shadow:`0 5px 18px rgba(0,0,0,.18)`},slate:{bg:`#181d24`,panel:`#222a34`,panel2:`#2c3642`,line:`#3b4857`,text:`#edf1f5`,muted:`#a5b0bc`,sidebar:`#1c242d`,topbar:`#1c242d`,radius:`8px`,shadow:`0 4px 16px rgba(0,0,0,.16)`},rose:{bg:`#f7f0f2`,panel:`#ffffff`,panel2:`#f1e7eb`,line:`#e5d6dd`,text:`#30252b`,muted:`#887780`,sidebar:`#ffffff`,topbar:`#ffffff`,radius:`13px`,shadow:`0 4px 16px rgba(90,45,65,.06)`},amber:{bg:`#191710`,panel:`#242117`,panel2:`#302c20`,line:`#49412e`,text:`#f5f0e3`,muted:`#b7ad96`,sidebar:`#1e1c14`,topbar:`#1e1c14`,radius:`8px`,shadow:`0 5px 18px rgba(0,0,0,.18)`},ice:{bg:`#eef3f7`,panel:`#ffffff`,panel2:`#e5edf3`,line:`#d3dfe8`,text:`#253440`,muted:`#718391`,sidebar:`#ffffff`,topbar:`#ffffff`,radius:`12px`,shadow:`0 4px 16px rgba(40,70,95,.05)`},obsidian:{bg:`#08090c`,panel:`#111318`,panel2:`#1a1d24`,line:`#292d36`,text:`#f4f5f7`,muted:`#969daa`,sidebar:`#0c0e12`,topbar:`#0c0e12`,radius:`6px`,shadow:`0 8px 25px rgba(0,0,0,.35)`},amoled:{bg:`#000000`,panel:`#080808`,panel2:`#121212`,line:`#252525`,text:`#ffffff`,muted:`#999999`,sidebar:`#000000`,topbar:`#000000`,radius:`4px`,shadow:`none`},nordic:{bg:`#e9eff4`,panel:`#f8fafc`,panel2:`#dfe8ef`,line:`#cbd8e2`,text:`#263746`,muted:`#718596`,sidebar:`#dce6ee`,topbar:`#f8fafc`,radius:`10px`,shadow:`0 5px 18px rgba(40,65,85,.08)`},sakura:{bg:`#21131d`,panel:`#30202d`,panel2:`#402b3b`,line:`#604257`,text:`#fff0f7`,muted:`#c6a7b8`,sidebar:`#291a25`,topbar:`#291a25`,radius:`18px`,shadow:`0 8px 25px rgba(0,0,0,.2)`},aurora:{bg:`#0b1720`,panel:`#12232c`,panel2:`#1b343b`,line:`#315052`,text:`#e8fff8`,muted:`#9bbdb5`,sidebar:`#0d1d25`,topbar:`#0d1d25`,radius:`16px`,shadow:`0 0 25px rgba(35,210,170,.08)`},carbon:{bg:`#17191b`,panel:`#222528`,panel2:`#2c3033`,line:`#41464a`,text:`#f1f3f4`,muted:`#a2a8ac`,sidebar:`#1b1e20`,topbar:`#1b1e20`,radius:`3px`,shadow:`0 5px 15px rgba(0,0,0,.3)`},paper:{bg:`#eee9df`,panel:`#faf7ef`,panel2:`#e7e0d3`,line:`#d2c8b7`,text:`#302c25`,muted:`#817969`,sidebar:`#e5ddcf`,topbar:`#faf7ef`,radius:`2px`,shadow:`0 3px 12px rgba(65,50,30,.08)`},retro:{bg:`#201b17`,panel:`#302820`,panel2:`#40352a`,line:`#62503b`,text:`#f7e8c9`,muted:`#c0aa83`,sidebar:`#282119`,topbar:`#282119`,radius:`2px`,shadow:`4px 4px 0 rgba(0,0,0,.22)`},material:{bg:`#171923`,panel:`#242735`,panel2:`#303446`,line:`#454a60`,text:`#f1f0f8`,muted:`#a7a9bd`,sidebar:`#1e2130`,topbar:`#242735`,radius:`16px`,shadow:`0 5px 18px rgba(0,0,0,.22)`},industrial:{bg:`#202326`,panel:`#2b3034`,panel2:`#383f44`,line:`#515b61`,text:`#f1f3f4`,muted:`#aab2b6`,sidebar:`#252a2e`,topbar:`#252a2e`,radius:`4px`,shadow:`0 5px 14px rgba(0,0,0,.25)`},holographic:{bg:`#10101e`,panel:`#1c1b31`,panel2:`#292541`,line:`#51466e`,text:`#f6f0ff`,muted:`#b9afd1`,sidebar:`#17152a`,topbar:`#17152a`,radius:`18px`,shadow:`0 0 22px rgba(150,90,255,.13)`},neumorphism:{bg:`#252a33`,panel:`#303641`,panel2:`#363d49`,line:`#424b59`,text:`#edf1f7`,muted:`#aab4c3`,sidebar:`#2c323c`,topbar:`#2c323c`,radius:`20px`,shadow:`7px 7px 16px rgba(0,0,0,.25), -5px -5px 14px rgba(255,255,255,.035)`}},a=i[e.appUi]?e.appUi:`midnight`,o=i[a];document.documentElement.dataset.appUi=a,r.setProperty(`--bg`,o.bg),r.setProperty(`--panel`,o.panel),r.setProperty(`--panel2`,o.panel2),r.setProperty(`--line`,o.line),r.setProperty(`--text`,o.text),r.setProperty(`--muted`,o.muted),r.setProperty(`--ui-sidebar`,o.sidebar),r.setProperty(`--ui-topbar`,o.topbar),r.setProperty(`--ui-radius`,o.radius),r.setProperty(`--ui-shadow`,o.shadow),r.setProperty(`--ui-accent`,n[0]),r.setProperty(`--ui-accent2`,n[1]),r.setProperty(`--ui-accent-soft`,`color-mix(in srgb, `+n[0]+` 15%, transparent)`),r.setProperty(`--ui-accent-border`,`color-mix(in srgb, `+n[0]+` 42%, `+o.line+`)`),r.setProperty(`--ui-track`,`color-mix(in srgb, `+o.text+` 10%, `+o.panel2+`)`),r.setProperty(`color-scheme`,[`light`,`soft-beige`,`rose`,`ice`,`nordic`,`paper`].includes(a)?`light`:`dark`),r.setProperty(`--purple`,n[0]),r.setProperty(`--pink`,n[1]),document.body.style.fontSize=e.font===`small`?`13px`:e.font===`large`?`16px`:`14px`,document.querySelectorAll(`input[placeholder="kg"]`).forEach(t=>{t.placeholder=e.units}),document.body.classList.toggle(`repqora-compact`,e.density===`compact`),document.body.classList.toggle(`repqora-reduced-motion`,e.motion===`reduced`)}function Uo(){wo.innerHTML=`
   <style>
   @import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&family=Space+Grotesk:wght@400;500;600;700&display=swap');
   :root{color-scheme:dark;--bg:#0b0911;--panel:#14111d;--panel2:#1b1726;--line:#2b2438;--text:#f4efff;--muted:#9990a9;--purple:#a855f7;--pink:#e879f9;--green:#4ade80}
@@ -1488,7 +1512,6 @@ Resources:`;for(let t of c){if(!t||typeof t!=`string`)throw Error(`@supabase/aut
   html[data-app-ui] .day-number,
   html[data-app-ui] .exercise-index,
   html[data-app-ui] .exercise-detail-meta span,
-  html[data-app-ui] .avatar,
   html[data-app-ui] .achievement-icon {
     background: var(--panel2) !important;
     color: var(--muted) !important;
@@ -1496,6 +1519,22 @@ Resources:`;for(let t of c){if(!t||typeof t!=`string`)throw Error(`@supabase/aut
     box-shadow: none !important;
   }
 
+
+  /* Preserve the account profile photo across all app themes */
+  html[data-app-ui] .topbar-right .avatar {
+    background-color: var(--panel2) !important;
+    background-repeat: no-repeat !important;
+    background-size: cover !important;
+    background-position: center !important;
+    color: var(--muted);
+    border: 1px solid var(--line);
+    overflow: hidden;
+  }
+
+  html[data-app-ui] .topbar-right .avatar.rq-has-photo {
+    background-color: transparent !important;
+    border: 2px solid var(--ui-accent) !important;
+  }
   html[data-app-ui] .set-row,
   html[data-app-ui] .set-head,
   html[data-app-ui] .schedule-row,
@@ -1986,6 +2025,350 @@ Resources:`;for(let t of c){if(!t||typeof t!=`string`)throw Error(`@supabase/aut
   /* END REPQORA DYNAMIC THEME COMPLETION */
   /* END REPQORA COMPLETE APP UI SYSTEM V2 */
 
+
+/* ==================================================
+   REPQORA DEVICE EXPERIENCE
+   Auto / Desktop / Mobile
+================================================== */
+
+/* MOBILE MODE */
+
+html[data-device-mode="mobile"] body {
+  overflow-x: hidden;
+  min-width: 0;
+}
+
+html[data-device-mode="mobile"] .app-shell {
+  display: block !important;
+  min-height: 100vh;
+  min-height: 100dvh;
+  padding-bottom: calc(76px + env(safe-area-inset-bottom));
+}
+
+html[data-device-mode="mobile"] .sidebar {
+  position: fixed !important;
+  z-index: 1000;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  top: auto;
+  width: 100%;
+  min-height: 0 !important;
+  height: auto;
+  padding: 7px 7px calc(7px + env(safe-area-inset-bottom)) !important;
+  display: block !important;
+  border-right: 0 !important;
+  border-top: 1px solid var(--line);
+  background: var(--ui-sidebar, var(--panel)) !important;
+}
+
+html[data-device-mode="mobile"] .sidebar .brand,
+html[data-device-mode="mobile"] .sidebar .nav-label,
+html[data-device-mode="mobile"] .sidebar .sidebar-bottom {
+  display: none !important;
+}
+
+html[data-device-mode="mobile"] .sidebar nav {
+  display: flex !important;
+  flex-direction: row;
+  align-items: stretch;
+  justify-content: flex-start;
+  gap: 3px;
+  width: 100%;
+  overflow-x: auto;
+  overflow-y: hidden;
+  scrollbar-width: none;
+  -webkit-overflow-scrolling: touch;
+}
+
+html[data-device-mode="mobile"] .sidebar nav::-webkit-scrollbar {
+  display: none;
+}
+
+html[data-device-mode="mobile"] .sidebar .nav-link {
+  display: flex !important;
+  flex: 0 0 auto;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  width: auto !important;
+  min-width: 62px;
+  min-height: 55px;
+  padding: 6px 7px !important;
+  margin: 0 !important;
+  border-radius: 9px;
+  font-size: 10px !important;
+  line-height: 1.2;
+  text-align: center;
+  white-space: nowrap;
+}
+
+html[data-device-mode="mobile"] .sidebar .nav-icon {
+  width: 21px;
+  height: 21px;
+  flex: 0 0 21px;
+}
+
+html[data-device-mode="mobile"] .main-area {
+  min-width: 0;
+  width: 100%;
+}
+
+html[data-device-mode="mobile"] .topbar {
+  position: sticky;
+  top: 0;
+  z-index: 50;
+  height: 60px !important;
+  padding: 0 14px !important;
+}
+
+html[data-device-mode="mobile"] .topbar-label {
+  font-size: 10px;
+  letter-spacing: .5px;
+}
+
+html[data-device-mode="mobile"] .topbar-right {
+  gap: 8px;
+}
+
+html[data-device-mode="mobile"] .search-trigger {
+  padding: 8px 10px;
+  font-size: 12px;
+}
+
+html[data-device-mode="mobile"] .main-content {
+  width: 100%;
+  max-width: none !important;
+  margin: 0;
+  padding: 20px 13px calc(30px + env(safe-area-inset-bottom)) !important;
+}
+
+html[data-device-mode="mobile"] .page-heading {
+  align-items: flex-start;
+  flex-direction: column;
+  gap: 10px;
+  margin-bottom: 20px;
+}
+
+html[data-device-mode="mobile"] .page-heading h1 {
+  font-size: clamp(23px, 7vw, 29px);
+  line-height: 1.2;
+}
+
+html[data-device-mode="mobile"] .welcome-panel {
+  padding: 21px 17px;
+  min-height: 145px;
+}
+
+html[data-device-mode="mobile"] .welcome-panel h2 {
+  font-size: 23px;
+}
+
+html[data-device-mode="mobile"] .welcome-mark {
+  font-size: 58px;
+}
+
+html[data-device-mode="mobile"] .stats-grid {
+  grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+  gap: 9px;
+}
+
+html[data-device-mode="mobile"] .stat-card {
+  min-width: 0;
+  padding: 13px 11px;
+}
+
+html[data-device-mode="mobile"] .stat-card strong {
+  font-size: 23px;
+}
+
+html[data-device-mode="mobile"] .content-grid {
+  grid-template-columns: minmax(0, 1fr) !important;
+  gap: 10px;
+}
+
+html[data-device-mode="mobile"] .settings-grid {
+  grid-template-columns: minmax(0, 1fr) !important;
+  gap: 12px;
+}
+
+html[data-device-mode="mobile"] .panel {
+  min-width: 0;
+  padding: 17px 14px;
+  margin-bottom: 12px;
+}
+
+html[data-device-mode="mobile"] .panel h2 {
+  font-size: 17px;
+}
+
+html[data-device-mode="mobile"] .library-grid {
+  grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+  gap: 9px;
+}
+
+html[data-device-mode="mobile"] input,
+html[data-device-mode="mobile"] select,
+html[data-device-mode="mobile"] textarea {
+  max-width: 100%;
+  min-width: 0;
+}
+
+html[data-device-mode="mobile"] .setting-control {
+  width: 100%;
+  min-height: 44px;
+}
+
+html[data-device-mode="mobile"] button {
+  touch-action: manipulation;
+}
+
+html[data-device-mode="mobile"] .btn-primary,
+html[data-device-mode="mobile"] .btn-secondary,
+html[data-device-mode="mobile"] .btn-quiet {
+  min-height: 42px;
+}
+
+html[data-device-mode="mobile"] .day-grid,
+html[data-device-mode="mobile"] .achievement-grid {
+  grid-template-columns: minmax(0, 1fr) !important;
+}
+
+html[data-device-mode="mobile"] .workout-toolbar {
+  align-items: stretch;
+  flex-direction: column;
+  gap: 10px;
+}
+
+html[data-device-mode="mobile"] .toolbar-actions {
+  width: 100%;
+  flex-wrap: wrap;
+}
+
+html[data-device-mode="mobile"] .inline-form {
+  flex-wrap: wrap;
+}
+
+html[data-device-mode="mobile"] .modal,
+html[data-device-mode="mobile"] .repqora-dialog,
+html[data-device-mode="mobile"] .repqora-search-modal {
+  max-width: calc(100vw - 20px);
+  max-height: calc(100dvh - 30px);
+  overflow-y: auto;
+}
+
+html[data-device-mode="mobile"] .set-head,
+html[data-device-mode="mobile"] .set-row {
+  gap: 5px;
+  font-size: 10px;
+}
+
+/* VERY SMALL PHONES */
+
+@media (max-width: 380px) {
+  html[data-device-mode="mobile"] .main-content {
+    padding-left: 10px !important;
+    padding-right: 10px !important;
+  }
+
+  html[data-device-mode="mobile"] .library-grid {
+    grid-template-columns: minmax(0, 1fr) !important;
+  }
+
+  html[data-device-mode="mobile"] .sidebar .nav-link {
+    min-width: 57px;
+    font-size: 9px !important;
+  }
+
+  html[data-device-mode="mobile"] .stat-card strong {
+    font-size: 20px;
+  }
+}
+
+/* DESKTOP MODE OVERRIDES */
+
+html[data-device-mode="desktop"] body {
+  overflow-x: auto;
+}
+
+html[data-device-mode="desktop"] .app-shell {
+  display: grid !important;
+  grid-template-columns: 250px minmax(0, 1fr) !important;
+  min-height: 100vh;
+  padding-bottom: 0;
+}
+
+html[data-device-mode="desktop"] .sidebar {
+  position: relative !important;
+  inset: auto !important;
+  width: auto !important;
+  min-height: 100vh !important;
+  height: auto;
+  padding: 28px 17px !important;
+  display: flex !important;
+  flex-direction: column;
+  border-top: 0 !important;
+  border-right: 1px solid var(--line) !important;
+}
+
+html[data-device-mode="desktop"] .sidebar .brand,
+html[data-device-mode="desktop"] .sidebar .sidebar-bottom {
+  display: block !important;
+}
+
+html[data-device-mode="desktop"] .sidebar .nav-label {
+  display: block !important;
+}
+
+html[data-device-mode="desktop"] .sidebar nav {
+  display: block !important;
+  overflow: visible;
+}
+
+html[data-device-mode="desktop"] .sidebar .nav-link {
+  display: flex !important;
+  flex-direction: row;
+  justify-content: flex-start;
+  align-items: center;
+  width: 100% !important;
+  min-height: 0;
+  padding: 12px !important;
+  margin: 2px 0 !important;
+  font-size: 13px !important;
+  text-align: left;
+}
+
+html[data-device-mode="desktop"] .main-area {
+  min-width: 0;
+}
+
+html[data-device-mode="desktop"] .main-content {
+  max-width: 1500px;
+  margin: auto;
+  padding: 34px 38px 70px;
+}
+
+/* TABLET ADAPTATION */
+
+@media (min-width: 761px) and (max-width: 1100px) {
+  html[data-device-mode="desktop"] .app-shell {
+    grid-template-columns: 200px minmax(0, 1fr) !important;
+  }
+
+  html[data-device-mode="desktop"] .main-content {
+    padding: 25px 20px 60px;
+  }
+
+  html[data-device-mode="desktop"] .stats-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  html[data-device-mode="desktop"] .content-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
 </style>
   <div class="app-shell">
     <aside class="sidebar">
@@ -2001,7 +2384,7 @@ Resources:`;for(let t of c){if(!t||typeof t!=`string`)throw Error(`@supabase/aut
     </div>
   </div>
   <div id="modal-root"></div>
-  <div id="toast-root"></div>`,wo.querySelectorAll(`[data-page]`).forEach(e=>e.addEventListener(`click`,()=>Q(e.dataset.page))),wo.addEventListener(`click`,qo),wo.addEventListener(`input`,Jo),wo.addEventListener(`change`,Yo),document.addEventListener(`keydown`,Xo),Q(H.selectedPage||`dashboard`)}function Q(e){if(H.selectedPage===`planner`&&e!==`planner`&&U&&qa&&!Ya)mo(e);else{clearInterval(to),to=null,So[e]||(e=`dashboard`),H.selectedPage=e,W(),wo.querySelectorAll(`[data-page]`).forEach(t=>t.classList.toggle(`active`,t.dataset.page===e)),document.getElementById(`top-label`).textContent=`REPQORA / `+So[e][0].toUpperCase();try{document.getElementById(`page-content`).innerHTML=So[e][2](),e===`active`&&ao()}catch(e){console.error(`REPQORA PAGE ERROR:`,e),document.getElementById(`page-content`).innerHTML=`<div class="panel"><h2>Page loading error</h2><p id="repqora-page-error"></p></div>`,document.getElementById(`repqora-page-error`).textContent=e.message||String(e)}e===`history`&&wo.querySelectorAll(`#page-content [data-action="open-history"]`).forEach(e=>{e.addEventListener(`click`,t=>{if(t.target.closest(`[data-action="delete-history"]`))return;t.stopPropagation();let n=Number(e.dataset.historyIndex);!Number.isInteger(n)||n<0||n>=H.history.length?$(`Workout not found.`):(H.historyDetailIndex=n,Q(`history-detail`))})})}}function $(e){let t=document.getElementById(`toast-root`);t.innerHTML=`<div class="toast">${G(e)}</div>`,setTimeout(()=>t.innerHTML=``,2400)}function Bo(e){let t=Xa().find(t=>t.name.toLowerCase()===e.toLowerCase());if(!t)return;let n=t.guide,r=t.muscle||Za(e),i=t.equipment||`Not specified`,a=e=>!Array.isArray(e)||!e.length?``:`<ul>${e.map(e=>`<li>${G(typeof e==`string`?e:e.name||``)}</li>`).join(``)}</ul>`,o=e=>!Array.isArray(e)||!e.length?``:`<ul>${e.map(e=>`
+  <div id="toast-root"></div>`,Bo(),Vo(),wo.querySelectorAll(`[data-page]`).forEach(e=>e.addEventListener(`click`,()=>Q(e.dataset.page))),wo.addEventListener(`click`,Zo),wo.addEventListener(`input`,Qo),wo.addEventListener(`change`,$o),document.addEventListener(`keydown`,es),Q(H.selectedPage||`dashboard`)}function Q(e){if(H.selectedPage===`planner`&&e!==`planner`&&U&&qa&&!Ya)mo(e);else{clearInterval(to),to=null,So[e]||(e=`dashboard`),H.selectedPage=e,W(),wo.querySelectorAll(`[data-page]`).forEach(t=>t.classList.toggle(`active`,t.dataset.page===e)),document.getElementById(`top-label`).textContent=`REPQORA / `+So[e][0].toUpperCase();try{document.getElementById(`page-content`).innerHTML=So[e][2](),e===`active`&&ao()}catch(e){console.error(`REPQORA PAGE ERROR:`,e),document.getElementById(`page-content`).innerHTML=`<div class="panel"><h2>Page loading error</h2><p id="repqora-page-error"></p></div>`,document.getElementById(`repqora-page-error`).textContent=e.message||String(e)}e===`history`&&wo.querySelectorAll(`#page-content [data-action="open-history"]`).forEach(e=>{e.addEventListener(`click`,t=>{if(t.target.closest(`[data-action="delete-history"]`))return;t.stopPropagation();let n=Number(e.dataset.historyIndex);!Number.isInteger(n)||n<0||n>=H.history.length?$(`Workout not found.`):(H.historyDetailIndex=n,Q(`history-detail`))})})}}function $(e){let t=document.getElementById(`toast-root`);t.innerHTML=`<div class="toast">${G(e)}</div>`,setTimeout(()=>t.innerHTML=``,2400)}function Wo(e){let t=Xa().find(t=>t.name.toLowerCase()===e.toLowerCase());if(!t)return;let n=t.guide,r=t.muscle||Za(e),i=t.equipment||`Not specified`,a=e=>!Array.isArray(e)||!e.length?``:`<ul>${e.map(e=>`<li>${G(typeof e==`string`?e:e.name||``)}</li>`).join(``)}</ul>`,o=e=>!Array.isArray(e)||!e.length?``:`<ul>${e.map(e=>`
       <li><strong>${G(e.mistake||``)}</strong>
       ${G(e.correction||``)}</li>
     `).join(``)}</ul>`,s=e=>!Array.isArray(e)||!e.length?``:e.map(e=>`
@@ -2081,7 +2464,7 @@ Resources:`;for(let t of c){if(!t||typeof t!=`string`)throw Error(`@supabase/aut
         <p class="muted">Use controlled movements and appropriate resistance. Ask a qualified instructor to check your technique when needed. Stop if you experience pain or unusual discomfort.</p>
       </div>
     </div>
-  `}function Vo(e,t,n,r){let i=document.getElementById(`modal-root`);i.innerHTML=`
+  `}function Go(e,t,n,r){let i=document.getElementById(`modal-root`);i.innerHTML=`
     <div class="modal-backdrop repqora-dialog-backdrop">
       <div class="modal repqora-dialog" role="dialog" aria-modal="true">
         <div class="repqora-dialog-icon">
@@ -2097,7 +2480,7 @@ Resources:`;for(let t of c){if(!t||typeof t!=`string`)throw Error(`@supabase/aut
           </button>
         </div>
       </div>
-    </div>`;let a=i.querySelector(`.repqora-dialog-backdrop`),o=i.querySelector(`[data-dialog-cancel]`),s=i.querySelector(`[data-dialog-confirm]`),c=()=>{i.innerHTML=``};o.addEventListener(`click`,c),a.addEventListener(`click`,e=>{e.target===a&&c()}),s.addEventListener(`click`,()=>{c(),r()})}function Ho(){let e=document.getElementById(`modal-root`);e.innerHTML=`
+    </div>`;let a=i.querySelector(`.repqora-dialog-backdrop`),o=i.querySelector(`[data-dialog-cancel]`),s=i.querySelector(`[data-dialog-confirm]`),c=()=>{i.innerHTML=``};o.addEventListener(`click`,c),a.addEventListener(`click`,e=>{e.target===a&&c()}),s.addEventListener(`click`,()=>{c(),r()})}function Ko(){let e=document.getElementById(`modal-root`);e.innerHTML=`
     <div class="modal-backdrop repqora-search-backdrop">
       <div class="modal repqora-search-modal" role="dialog" aria-modal="true">
         <div class="repqora-search-heading">
@@ -2127,7 +2510,7 @@ Resources:`;for(let t of c){if(!t||typeof t!=`string`)throw Error(`@supabase/aut
             </span>
             <span class="repqora-result-arrow">→</span>
           </button>
-        `).join(``):`<div class="empty">No matching exercises found.</div>`,n._matches=r}function a(t){let r=n._matches?.[t];if(!r)return;e.innerHTML=``,Q(`exercises`);let i=document.getElementById(`exercise-search`);i&&(i.value=r.name,i.dispatchEvent(new Event(`input`,{bubbles:!0})))}t.addEventListener(`input`,i),n.addEventListener(`click`,e=>{let t=e.target.closest(`[data-search-result]`);t&&a(Number(t.dataset.searchResult))}),t.addEventListener(`keydown`,e=>{e.key===`Enter`&&(e.preventDefault(),a(0))}),e.querySelector(`[data-search-close]`).addEventListener(`click`,()=>{e.innerHTML=``}),r.addEventListener(`click`,t=>{t.target===r&&(e.innerHTML=``)}),i(),t.focus()}function Uo(){let e=X();return{theme:e.theme,language:e.language,font:e.font,units:e.units,density:e.density,motion:e.motion}}function Wo(e){return e.map((e,t)=>({id:`shared-day-`+(t+1),name:String(e.name||`Training Day `+(t+1)),description:String(e.description||``),restSeconds:Number(e.restSeconds)||0,exercises:(Array.isArray(e.exercises)?e.exercises:[]).map((e,n)=>({id:`shared-ex-`+t+`-`+n,name:String(e.name||``),sets:(Array.isArray(e.sets)?e.sets:[]).map(e=>({reps:Number(e.reps)||0}))}))}))}function Go(){let e=document.getElementById(`modal-root`);if(!e)return $(`Could not open export options.`);let t=[{id:`programs`,title:`Workout Programs`,description:`Training days, exercise names, sets and reps.`,icon:`💪`,recommended:!0},{id:`history`,title:`Workout History`,description:`Completed workouts and recorded progress.`,icon:`📊`},{id:`customExercises`,title:`Custom Exercises`,description:`Exercises you added to your library.`,icon:`🏋️`},{id:`preferences`,title:`Personal Preferences`,description:`Theme, language, units and appearance.`,icon:`⚙️`}];e.innerHTML=`
+        `).join(``):`<div class="empty">No matching exercises found.</div>`,n._matches=r}function a(t){let r=n._matches?.[t];if(!r)return;e.innerHTML=``,Q(`exercises`);let i=document.getElementById(`exercise-search`);i&&(i.value=r.name,i.dispatchEvent(new Event(`input`,{bubbles:!0})))}t.addEventListener(`input`,i),n.addEventListener(`click`,e=>{let t=e.target.closest(`[data-search-result]`);t&&a(Number(t.dataset.searchResult))}),t.addEventListener(`keydown`,e=>{e.key===`Enter`&&(e.preventDefault(),a(0))}),e.querySelector(`[data-search-close]`).addEventListener(`click`,()=>{e.innerHTML=``}),r.addEventListener(`click`,t=>{t.target===r&&(e.innerHTML=``)}),i(),t.focus()}function qo(){let e=X();return{theme:e.theme,language:e.language,font:e.font,units:e.units,density:e.density,motion:e.motion}}function Jo(e){return e.map((e,t)=>({id:`shared-day-`+(t+1),name:String(e.name||`Training Day `+(t+1)),description:String(e.description||``),restSeconds:Number(e.restSeconds)||0,exercises:(Array.isArray(e.exercises)?e.exercises:[]).map((e,n)=>({id:`shared-ex-`+t+`-`+n,name:String(e.name||``),sets:(Array.isArray(e.sets)?e.sets:[]).map(e=>({reps:Number(e.reps)||0}))}))}))}function Yo(){let e=document.getElementById(`modal-root`);if(!e)return $(`Could not open export options.`);let t=[{id:`programs`,title:`Workout Programs`,description:`Training days, exercise names, sets and reps.`,icon:`💪`,recommended:!0},{id:`history`,title:`Workout History`,description:`Completed workouts and recorded progress.`,icon:`📊`},{id:`customExercises`,title:`Custom Exercises`,description:`Exercises you added to your library.`,icon:`🏋️`},{id:`preferences`,title:`Personal Preferences`,description:`Theme, language, units and appearance.`,icon:`⚙️`}];e.innerHTML=`
     <div class="modal-backdrop">
       <div class="modal panel" style="width:min(620px,94vw);max-height:88vh;overflow-y:auto;padding:26px;border:1px solid rgba(168,85,247,.28);background:linear-gradient(145deg,#171020,#100b18);box-shadow:0 24px 80px rgba(0,0,0,.55);border-radius:22px;">
         <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:22px;">
@@ -2173,7 +2556,7 @@ Resources:`;for(let t of c){if(!t||typeof t!=`string`)throw Error(`@supabase/aut
           <button type="button" class="btn btn-primary" id="confirm-selective-export" style="flex:1;">Export Selected →</button>
         </div>
       </div>
-    </div>`;let n=[...e.querySelectorAll(`[data-export-category]`)],r=e.querySelector(`#export-select-all`),i=e.querySelector(`#export-selected-count`);function a(){let e=n.filter(e=>e.checked).length;r.checked=e===n.length,r.indeterminate=e>0&&e<n.length,i.textContent=`${e} of ${n.length} categories selected`}r.addEventListener(`change`,()=>{n.forEach(e=>e.checked=r.checked),a()}),n.forEach(e=>e.addEventListener(`change`,a)),e.querySelectorAll(`[data-action="close-modal"]`).forEach(t=>{t.addEventListener(`click`,()=>e.innerHTML=``)}),e.querySelector(`#confirm-selective-export`).addEventListener(`click`,()=>{let t=n.filter(e=>e.checked).map(e=>e.dataset.exportCategory);if(!t.length)return $(`Choose at least one category.`);let r={format:`REPQORA_SELECTIVE_BACKUP`,version:1,exportedAt:new Date().toISOString(),categories:{}};t.includes(`programs`)&&(r.categories.programs=Wo(H.days||[])),t.includes(`history`)&&(r.categories.history=H.history||[]),t.includes(`customExercises`)&&(r.categories.customExercises=(H.customExercises||[]).map(e=>({name:String(e.name||``),muscle:String(e.muscle||``)}))),t.includes(`preferences`)&&(r.categories.preferences=Uo());let i=new Blob([JSON.stringify(r,null,2)],{type:`application/json`}),a=URL.createObjectURL(i),o=document.createElement(`a`);o.href=a,o.download=`repqora-selected-backup.json`,o.click(),setTimeout(()=>URL.revokeObjectURL(a),1e3),e.innerHTML=``,$(`Selected data exported.`)}),a()}function Ko(e){let t=document.getElementById(`modal-root`);if(!t)return $(`Could not open import options.`);let n=e.categories||{},r=Object.keys(n).filter(e=>[`programs`,`history`,`customExercises`,`preferences`].includes(e));if(!r.length)return $(`No supported data found in this backup.`);let i={programs:`Workout Programs`,history:`Workout History`,customExercises:`Custom Exercises`,preferences:`Personal Preferences`};t.innerHTML=`
+    </div>`;let n=[...e.querySelectorAll(`[data-export-category]`)],r=e.querySelector(`#export-select-all`),i=e.querySelector(`#export-selected-count`);function a(){let e=n.filter(e=>e.checked).length;r.checked=e===n.length,r.indeterminate=e>0&&e<n.length,i.textContent=`${e} of ${n.length} categories selected`}r.addEventListener(`change`,()=>{n.forEach(e=>e.checked=r.checked),a()}),n.forEach(e=>e.addEventListener(`change`,a)),e.querySelectorAll(`[data-action="close-modal"]`).forEach(t=>{t.addEventListener(`click`,()=>e.innerHTML=``)}),e.querySelector(`#confirm-selective-export`).addEventListener(`click`,()=>{let t=n.filter(e=>e.checked).map(e=>e.dataset.exportCategory);if(!t.length)return $(`Choose at least one category.`);let r={format:`REPQORA_SELECTIVE_BACKUP`,version:1,exportedAt:new Date().toISOString(),categories:{}};t.includes(`programs`)&&(r.categories.programs=Jo(H.days||[])),t.includes(`history`)&&(r.categories.history=H.history||[]),t.includes(`customExercises`)&&(r.categories.customExercises=(H.customExercises||[]).map(e=>({name:String(e.name||``),muscle:String(e.muscle||``)}))),t.includes(`preferences`)&&(r.categories.preferences=qo());let i=new Blob([JSON.stringify(r,null,2)],{type:`application/json`}),a=URL.createObjectURL(i),o=document.createElement(`a`);o.href=a,o.download=`repqora-selected-backup.json`,o.click(),setTimeout(()=>URL.revokeObjectURL(a),1e3),e.innerHTML=``,$(`Selected data exported.`)}),a()}function Xo(e){let t=document.getElementById(`modal-root`);if(!t)return $(`Could not open import options.`);let n=e.categories||{},r=Object.keys(n).filter(e=>[`programs`,`history`,`customExercises`,`preferences`].includes(e));if(!r.length)return $(`No supported data found in this backup.`);let i={programs:`Workout Programs`,history:`Workout History`,customExercises:`Custom Exercises`,preferences:`Personal Preferences`};t.innerHTML=`
     <div class="modal-backdrop">
       <div class="modal panel">
         <button class="modal-close" data-action="close-modal">×</button>
@@ -2191,7 +2574,7 @@ Resources:`;for(let t of c){if(!t||typeof t!=`string`)throw Error(`@supabase/aut
           <button class="btn btn-primary" id="confirm-selective-import">Import selected</button>
         </div>
       </div>
-    </div>`,t.querySelectorAll(`[data-action="close-modal"]`).forEach(e=>{e.addEventListener(`click`,()=>t.innerHTML=``)}),t.querySelector(`#confirm-selective-import`).addEventListener(`click`,()=>{let e=[...t.querySelectorAll(`[data-import-category]:checked`)].map(e=>e.dataset.importCategory);if(!e.length)return $(`Choose at least one category.`);try{if(e.includes(`programs`)){if(!Array.isArray(n.programs))throw Error(`Invalid programs`);H.days=n.programs.map((e,t)=>({id:`day-`+(t+1),name:String(e.name||`Training Day `+(t+1)),description:String(e.description||``),restSeconds:Number(e.restSeconds)||0,exercises:(Array.isArray(e.exercises)?e.exercises:[]).map((e,n)=>({id:`ex-`+t+`-`+n,name:String(e.name||``),sets:(Array.isArray(e.sets)?e.sets:[]).map(e=>({reps:Number(e.reps)||0,weight:``,done:!1})),status:`pending`})),status:`pending`,notes:``})),H.activeDay=0}if(e.includes(`history`)){if(!Array.isArray(n.history))throw Error(`Invalid history`);H.history=n.history}if(e.includes(`customExercises`)){if(!Array.isArray(n.customExercises))throw Error(`Invalid exercises`);H.customExercises=n.customExercises}if(e.includes(`preferences`)){let e=n.preferences;if(!e||typeof e!=`object`||Array.isArray(e))throw Error(`Invalid preferences`);To({...X(),theme:e.theme||X().theme,language:e.language||X().language,font:e.font||X().font,units:e.units||X().units,density:e.density||X().density,motion:e.motion||X().motion})}W(),t.innerHTML=``,Q(`dashboard`),$(`Selected data imported.`)}catch(e){console.error(`REPQORA import error:`,e),$(`Could not import the selected data.`)}})}function qo(e){let t=e.target.closest(`.repqora-picker`);document.querySelectorAll(`.repqora-picker.open`).forEach(e=>{if(e!==t){e.classList.remove(`open`),e.querySelector(`[data-picker-toggle]`)?.setAttribute(`aria-expanded`,`false`);let t=e.querySelector(`.repqora-picker-menu`);t&&(t.hidden=!0)}});let n=e.target.closest(`[data-picker-toggle]`);if(n){let e=n.closest(`.repqora-picker`),t=e.querySelector(`.repqora-picker-menu`),r=!e.classList.contains(`open`);e.classList.toggle(`open`,r),n.setAttribute(`aria-expanded`,String(r)),t.hidden=!r,r&&e.querySelector(`[data-picker-search]`)?.focus();return}let r=e.target.closest(`[data-picker-option]`);if(r){let e=r.dataset.pickerOption===`theme`?`repqora-theme`:`repqora-app-ui`,t=document.getElementById(e);if(!t)return;t.value=r.dataset.label,t.dispatchEvent(new Event(`change`,{bubbles:!0})),Q(`settings`);return}let i=e.target.closest(`[data-action]`);if(!i)return;let a=i.dataset.action;if(a.startsWith(`planner-`)){let e=U;if(!e&&a!==`planner-exit-discard`)return;let t=Number(i.dataset.day),n=Number(i.dataset.ex);if(a===`planner-save`){lo(),Q(`planner`);return}if(a===`planner-discard`){uo(),Q(`planner`);return}if(a===`planner-exit-stay`){Ya=!1,Ja=null,document.getElementById(`modal-root`).innerHTML=``;return}if(a===`planner-exit-save`||a===`planner-exit-discard`){let e=Ja||`dashboard`;a===`planner-exit-save`?lo():uo(),Ya=!1,Ja=null,document.getElementById(`modal-root`).innerHTML=``,Q(e);return}if(a===`planner-move-day-up`){fo(t,-1);return}if(a===`planner-move-day-down`){fo(t,1);return}if(a===`planner-add-day`){e.days.push({id:`day-`+Date.now()+`-`+Math.random().toString(36).slice(2,7),name:`New Training Day`,description:``,restSeconds:60,exercises:[],status:`pending`,notes:``}),Y(),Q(`planner`);return}if(a===`planner-duplicate-day`){let n=e.days[t];if(!n)return;let r=JSON.parse(JSON.stringify(n));r.id=`day-`+Date.now()+`-`+Math.random().toString(36).slice(2,7),r.name=n.name+` Copy`,r.status=`pending`,r.notes=``,r.exercises.forEach(e=>{e.id=`exercise-`+Date.now()+`-`+Math.random().toString(36).slice(2,7),e.status=`pending`,e.sets=e.sets.map(e=>({...e,done:!1}))}),e.days.splice(t+1,0,r),Y(),Q(`planner`);return}if(a===`planner-delete-day`){if(e.days.length<=1)return $(`Keep at least one training day.`);let n=e.days.splice(t,1)[0];Object.keys(e.schedule).forEach(t=>{e.schedule[t]===n.id&&(e.schedule[t]=`Rest`)}),Y(),Q(`planner`);return}if(a===`planner-add-exercise`){let n=window.prompt(`Enter the exercise name:`);if(!n||!n.trim()||!e.days[t])return;e.days[t].exercises.push({id:`exercise-`+Date.now(),name:n.trim(),status:`pending`,sets:[12,10,8,6].map(e=>({reps:e,weight:``,done:!1}))}),Y(),Q(`planner`);return}if(a===`planner-exercise-up`){po(t,n,-1);return}if(a===`planner-exercise-down`){po(t,n,1);return}if(a===`planner-exercise-delete`){e.days[t]?.exercises.splice(n,1),Y(),Q(`planner`);return}}if(a===`workouts`){Q(`workouts`);return}let o=H.days[H.activeDay],s=Number(i.dataset.ex);if(a===`close-modal`)(e.target===i||i.classList.contains(`modal-close`))&&(document.getElementById(`modal-root`).innerHTML=``);else if(a===`open-history`){let e=Number(i.dataset.historyIndex);if(!Number.isInteger(e)||e<0||e>=H.history.length)return $(`Workout not found.`);H.historyDetailIndex=e,Q(`history-detail`)}else if(a===`open-workout-history`)Q(`history`);else if(a===`delete-history`){let e=Number(i.dataset.historyIndex);if(!Number.isInteger(e)||e<0||e>=H.history.length)return $(`Activity not found.`);Vo(`Delete activity?`,`This activity will be removed from your workout history.`,`Delete activity`,()=>{H.history.splice(e,1),W(),Q(H.selectedPage||`dashboard`),$(`Activity deleted.`)})}else if(a===`clear-history`){if(!H.history.length)return $(`No activity to clear.`);Vo(`Clear recent activity?`,`All recent activity will be removed. Your training plan and exercise progress will remain unchanged.`,`Clear history`,()=>{H.history=[],W(),Q(`dashboard`),$(`Recent activity cleared.`)})}else if(a===`global-search`)Ho();else if(a===`open-day`&&(H.activeDay=Number(i.dataset.day),Q(`active`)),a===`add-program-exercise`){let e=Xa().map(e=>({name:e.name,muscle:e.muscle||(e.muscles||[]).join(`, `),equipment:e.equipment||(e.equipmentList||[]).join(`, `)})),t=document.getElementById(`modal-root`);t.innerHTML=`
+    </div>`,t.querySelectorAll(`[data-action="close-modal"]`).forEach(e=>{e.addEventListener(`click`,()=>t.innerHTML=``)}),t.querySelector(`#confirm-selective-import`).addEventListener(`click`,()=>{let e=[...t.querySelectorAll(`[data-import-category]:checked`)].map(e=>e.dataset.importCategory);if(!e.length)return $(`Choose at least one category.`);try{if(e.includes(`programs`)){if(!Array.isArray(n.programs))throw Error(`Invalid programs`);H.days=n.programs.map((e,t)=>({id:`day-`+(t+1),name:String(e.name||`Training Day `+(t+1)),description:String(e.description||``),restSeconds:Number(e.restSeconds)||0,exercises:(Array.isArray(e.exercises)?e.exercises:[]).map((e,n)=>({id:`ex-`+t+`-`+n,name:String(e.name||``),sets:(Array.isArray(e.sets)?e.sets:[]).map(e=>({reps:Number(e.reps)||0,weight:``,done:!1})),status:`pending`})),status:`pending`,notes:``})),H.activeDay=0}if(e.includes(`history`)){if(!Array.isArray(n.history))throw Error(`Invalid history`);H.history=n.history}if(e.includes(`customExercises`)){if(!Array.isArray(n.customExercises))throw Error(`Invalid exercises`);H.customExercises=n.customExercises}if(e.includes(`preferences`)){let e=n.preferences;if(!e||typeof e!=`object`||Array.isArray(e))throw Error(`Invalid preferences`);To({...X(),theme:e.theme||X().theme,language:e.language||X().language,font:e.font||X().font,units:e.units||X().units,density:e.density||X().density,motion:e.motion||X().motion})}W(),t.innerHTML=``,Q(`dashboard`),$(`Selected data imported.`)}catch(e){console.error(`REPQORA import error:`,e),$(`Could not import the selected data.`)}})}function Zo(e){let t=e.target.closest(`.repqora-picker`);document.querySelectorAll(`.repqora-picker.open`).forEach(e=>{if(e!==t){e.classList.remove(`open`),e.querySelector(`[data-picker-toggle]`)?.setAttribute(`aria-expanded`,`false`);let t=e.querySelector(`.repqora-picker-menu`);t&&(t.hidden=!0)}});let n=e.target.closest(`[data-picker-toggle]`);if(n){let e=n.closest(`.repqora-picker`),t=e.querySelector(`.repqora-picker-menu`),r=!e.classList.contains(`open`);e.classList.toggle(`open`,r),n.setAttribute(`aria-expanded`,String(r)),t.hidden=!r,r&&e.querySelector(`[data-picker-search]`)?.focus();return}let r=e.target.closest(`[data-picker-option]`);if(r){let e=r.dataset.pickerOption===`theme`?`repqora-theme`:`repqora-app-ui`,t=document.getElementById(e);if(!t)return;t.value=r.dataset.label,t.dispatchEvent(new Event(`change`,{bubbles:!0})),Q(`settings`);return}let i=e.target.closest(`[data-action]`);if(!i)return;let a=i.dataset.action;if(a.startsWith(`planner-`)){let e=U;if(!e&&a!==`planner-exit-discard`)return;let t=Number(i.dataset.day),n=Number(i.dataset.ex);if(a===`planner-save`){lo(),Q(`planner`);return}if(a===`planner-discard`){uo(),Q(`planner`);return}if(a===`planner-exit-stay`){Ya=!1,Ja=null,document.getElementById(`modal-root`).innerHTML=``;return}if(a===`planner-exit-save`||a===`planner-exit-discard`){let e=Ja||`dashboard`;a===`planner-exit-save`?lo():uo(),Ya=!1,Ja=null,document.getElementById(`modal-root`).innerHTML=``,Q(e);return}if(a===`planner-move-day-up`){fo(t,-1);return}if(a===`planner-move-day-down`){fo(t,1);return}if(a===`planner-add-day`){e.days.push({id:`day-`+Date.now()+`-`+Math.random().toString(36).slice(2,7),name:`New Training Day`,description:``,restSeconds:60,exercises:[],status:`pending`,notes:``}),Y(),Q(`planner`);return}if(a===`planner-duplicate-day`){let n=e.days[t];if(!n)return;let r=JSON.parse(JSON.stringify(n));r.id=`day-`+Date.now()+`-`+Math.random().toString(36).slice(2,7),r.name=n.name+` Copy`,r.status=`pending`,r.notes=``,r.exercises.forEach(e=>{e.id=`exercise-`+Date.now()+`-`+Math.random().toString(36).slice(2,7),e.status=`pending`,e.sets=e.sets.map(e=>({...e,done:!1}))}),e.days.splice(t+1,0,r),Y(),Q(`planner`);return}if(a===`planner-delete-day`){if(e.days.length<=1)return $(`Keep at least one training day.`);let n=e.days.splice(t,1)[0];Object.keys(e.schedule).forEach(t=>{e.schedule[t]===n.id&&(e.schedule[t]=`Rest`)}),Y(),Q(`planner`);return}if(a===`planner-add-exercise`){let n=window.prompt(`Enter the exercise name:`);if(!n||!n.trim()||!e.days[t])return;e.days[t].exercises.push({id:`exercise-`+Date.now(),name:n.trim(),status:`pending`,sets:[12,10,8,6].map(e=>({reps:e,weight:``,done:!1}))}),Y(),Q(`planner`);return}if(a===`planner-exercise-up`){po(t,n,-1);return}if(a===`planner-exercise-down`){po(t,n,1);return}if(a===`planner-exercise-delete`){e.days[t]?.exercises.splice(n,1),Y(),Q(`planner`);return}}if(a===`workouts`){Q(`workouts`);return}let o=H.days[H.activeDay],s=Number(i.dataset.ex);if(a===`close-modal`)(e.target===i||i.classList.contains(`modal-close`))&&(document.getElementById(`modal-root`).innerHTML=``);else if(a===`open-history`){let e=Number(i.dataset.historyIndex);if(!Number.isInteger(e)||e<0||e>=H.history.length)return $(`Workout not found.`);H.historyDetailIndex=e,Q(`history-detail`)}else if(a===`open-workout-history`)Q(`history`);else if(a===`delete-history`){let e=Number(i.dataset.historyIndex);if(!Number.isInteger(e)||e<0||e>=H.history.length)return $(`Activity not found.`);Go(`Delete activity?`,`This activity will be removed from your workout history.`,`Delete activity`,()=>{H.history.splice(e,1),W(),Q(H.selectedPage||`dashboard`),$(`Activity deleted.`)})}else if(a===`clear-history`){if(!H.history.length)return $(`No activity to clear.`);Go(`Clear recent activity?`,`All recent activity will be removed. Your training plan and exercise progress will remain unchanged.`,`Clear history`,()=>{H.history=[],W(),Q(`dashboard`),$(`Recent activity cleared.`)})}else if(a===`global-search`)Ko();else if(a===`open-day`&&(H.activeDay=Number(i.dataset.day),Q(`active`)),a===`add-program-exercise`){let e=Xa().map(e=>({name:e.name,muscle:e.muscle||(e.muscles||[]).join(`, `),equipment:e.equipment||(e.equipmentList||[]).join(`, `)})),t=document.getElementById(`modal-root`);t.innerHTML=`
       <div class="modal-backdrop" data-action="close-modal">
         <div class="modal exercise-detail-modal" role="dialog" aria-modal="true"
              onclick="event.stopPropagation()">
@@ -2313,4 +2696,4 @@ Resources:`;for(let t of c){if(!t||typeof t!=`string`)throw Error(`@supabase/aut
             <button class="btn btn-primary" id="create-training-day">Create Day</button>
           </div>
         </div>
-      </div>`;let t=document.getElementById(`new-training-day-name`),n=document.getElementById(`new-training-day-preview`),r=document.getElementById(`create-training-day`);t.addEventListener(`input`,()=>{n.textContent=t.value.trim()||`New training day`});function i(){let n=t.value.trim();n?H.days.some(e=>e.name.toLowerCase()===n.toLowerCase())?($(`A training day with this name already exists.`),t.focus()):(H.days.push({id:`day-`+Date.now(),name:n,exercises:[],status:`pending`,notes:``}),W(),e.innerHTML=``,Q(`workouts`),$(`Training day created.`)):(t.focus(),t.style.borderColor=`#ef4444`)}r.addEventListener(`click`,i),t.addEventListener(`keydown`,e=>{e.key===`Enter`&&i()}),t.focus()}else if(a===`delete-training-day`){let e=Number(i.dataset.day);if(!Number.isInteger(e)||!H.days[e])return;if(H.days.length<=1)return $(`Keep at least one training day.`);Vo(`Delete training day?`,`This will remove this day and all its exercises from your training program.`,`Delete day`,()=>{H.days.splice(e,1),H.activeDay=Math.min(H.activeDay,H.days.length-1),W(),Q(`workouts`),$(`Training day deleted.`)})}else if(a===`finish-timer-session`){let e=no();if(e<=0)return $(`No workout time to save.`);clearInterval(to),to=null,H.manualGymTimeSeconds=Math.max(0,Number(H.manualGymTimeSeconds)||0)+e,H.workoutStarted=null,H.workoutPausedAt=null,W(),Q(`active`),$(`Saved ${ro(e)} to Total Gym Time.`)}else if(a===`toggle-workout-timer`){let e=Date.now();Number.isFinite(H.workoutStarted)?Number.isFinite(H.workoutPausedAt)?(H.workoutStarted+=e-H.workoutPausedAt,H.workoutPausedAt=null,$(`Workout resumed.`)):(H.workoutPausedAt=e,$(`Workout paused.`)):(H.workoutStarted=e,H.workoutPausedAt=null,o.status=`in-progress`,$(`Workout started.`)),W(),Q(`active`)}else{if(a===`exercise-done`&&(o.exercises[s].status=`completed`,o.exercises[s].sets.forEach(e=>e.done=!0),W(),Q(`active`),$(`Exercise marked as done.`)),a===`exercise-skip`&&(o.exercises[s].status=`skipped`,W(),Q(`active`),$(`Exercise skipped.`)),a===`exercise-reset`){let e=o.exercises[s];e.status=`pending`,e.sets.forEach(e=>{e.done=!1,e.weight=``}),W(),Q(`active`),$(`Exercise reset.`)}if(a===`add-set`){let e=o?.exercises[s];if(!e)return $(`Exercise not found.`);let t=e.sets[e.sets.length-1];e.sets.push({reps:t?t.reps:8,weight:``,done:!1}),W(),Q(`active`),$(`Set added.`)}else if(a===`remove-set`){let e=o?.exercises[s];if(!e)return $(`Exercise not found.`);if(e.sets.length<=1)return $(`Every exercise must have at least one set.`);e.sets.pop(),W(),Q(`active`),$(`Last set removed.`)}else if(a===`remove-exercise`){let e=o?.exercises[s];if(!e)return $(`Exercise not found.`);Vo(`Remove exercise?`,`Remove ${e.name} from ${o.name}?`,`Remove exercise`,()=>{o.exercises.splice(s,1),W(),Q(`active`),$(`Exercise removed.`)})}else if(a===`exercise-info`&&Bo(i.dataset.name),a===`skip-day`&&(o.status=`skipped`,W(),Q(`workouts`),$(`Training day skipped.`)),a===`reset-day`)Vo(`Reset training day?`,`All exercise completion and recorded weights for this day will be reset.`,`Reset day`,()=>{o.status=`pending`,o.notes=``,o.exercises.forEach(e=>{e.status=`pending`,e.sets.forEach(e=>{e.done=!1,e.weight=``})}),W(),Q(`active`),$(`Training day reset.`)});else if(a===`finish-workout`){let e=o.exercises.filter(e=>e.status===`completed`).length;Vo(`Complete workout?`,`Your completed workout will be saved to your training history.`,`Done`,()=>{let t=new Date,n=t.getTime();H.history.push({id:`session-`+n,name:o.name,date:t.toLocaleString(),completedAt:t.toISOString(),status:`completed`,durationSeconds:no(),exercises:e,day:H.activeDay+1,details:o.exercises.map(e=>({name:e.name,status:e.status,sets:e.sets.map(e=>({reps:Number(e.reps)||0,weight:e.weight===``?``:Number(e.weight),done:!!e.done,completed:!!e.done}))}))}),o.status=`completed`,H.workoutStarted=null,H.workoutPausedAt=null,W(),Q(`dashboard`),$(`Workout saved to history.`)})}else{if(a===`save-notes`&&(o.notes=document.getElementById(`workout-notes`).value,W(),$(`Notes saved.`)),a===`add-exercise`){let e=document.getElementById(`custom-name`).value.trim(),t=document.getElementById(`custom-muscle`).value;if(!e)return $(`Enter an exercise name.`);if(Xa().some(t=>t.name.toLowerCase()===e.toLowerCase()))return $(`Exercise already exists.`);H.customExercises.push({name:e,muscle:t}),W(),Q(`exercises`),$(`Exercise added.`)}a===`export-data`?Go():a===`import-data`&&document.getElementById(`import-file`).click()}}}function Jo(e){if(e.target.matches(`[data-picker-search]`)){let t=e.target.value.trim().toLowerCase();e.target.closest(`.repqora-picker`)?.querySelectorAll(`[data-picker-option]`).forEach(e=>{e.hidden=!e.dataset.search.includes(t)})}else if(e.target.matches(`[data-pr-search]`)){let t=e.target.value.trim().toLowerCase(),n=document.getElementById(`page-content`),r=n?.querySelectorAll(`[data-pr-record]`)||[],i=0;r.forEach(e=>{let n=e.querySelector(`strong`)?.textContent?.toLowerCase()||``,r=!t||n.includes(t);e.style.display=r?``:`none`,r&&i++});let a=n?.querySelector(`[data-pr-no-match]`);a&&(a.hidden=i>0||r.length===0);let o=n?.querySelector(`[data-pr-count]`);o&&(o.textContent=t?`${i} matching exercises`:`${r.length} exercises with recorded records`)}else{if(e.target.matches(`[data-planner-day-name]`)){let t=U?.days[Number(e.target.dataset.plannerDayName)];t&&(t.name=e.target.value,Y())}if(e.target.matches(`[data-planner-description]`)){let t=U?.days[Number(e.target.dataset.plannerDescription)];t&&(t.description=e.target.value,Y())}if(e.target.matches(`[data-planner-rest]`)){let t=U?.days[Number(e.target.dataset.plannerRest)];if(t){let n=Number(e.target.value);Number.isInteger(n)&&n>=0&&n<=600&&(t.restSeconds=n,Y())}}if(e.target.id===`exercise-search`){let t=e.target.value,n=document.getElementById(`library-muscle`)?.value||`All`,r=document.getElementById(`library-equipment`)?.value||`All`,i=e.target.selectionStart;document.getElementById(`page-content`).innerHTML=so(t,n,r);let a=document.getElementById(`exercise-search`);a.focus(),a.setSelectionRange(i,i)}if(e.target.matches(`[data-reps]`)){let t=H.days[H.activeDay].exercises[Number(e.target.dataset.reps)]?.sets[Number(e.target.dataset.set)];if(!t)return;let n=e.target.value;t.reps=n===``?``:Math.max(0,Math.floor(Number(n))),W()}if(e.target.matches(`[data-weight]`)){let t=H.days[H.activeDay].exercises[Number(e.target.dataset.weight)];t.sets[Number(e.target.dataset.set)].weight=e.target.value,W()}}}function Yo(e){if(e.target.matches(`[data-planner-schedule]`)){let t=e.target.dataset.plannerSchedule;U&&(U.schedule[t]=e.target.value,Y())}if(e.target.matches(`[data-setdone]`)){let t=H.days[H.activeDay].exercises[Number(e.target.dataset.setdone)],n=t.sets[Number(e.target.dataset.set)];n.done=e.target.checked,t.sets.every(e=>e.done)?t.status=`completed`:t.status===`completed`&&(t.status=`pending`),W(),Q(`active`)}if(e.target.matches(`[data-schedule]`)&&(H.schedule[e.target.dataset.schedule]=e.target.value,W(),$(`Schedule updated.`)),e.target.id===`library-muscle`||e.target.id===`library-equipment`){let e=document.getElementById(`exercise-search`)?.value||``,t=document.getElementById(`library-muscle`)?.value||`All`,n=document.getElementById(`library-equipment`)?.value||`All`;document.getElementById(`page-content`).innerHTML=so(e,t,n)}if([`repqora-theme`,`repqora-app-ui`,`repqora-font`,`repqora-units`,`repqora-density`,`repqora-motion`].includes(e.target.id)){let t=X();if(e.target.id===`repqora-theme`){let n={"Midnight Purple":`purple`,"Ocean Blue":`blue`,Emerald:`green`,Crimson:`red`,Sunset:`sunset`,"Electric Cyan":`cyan`,"Neon Pink":`pink`,"Royal Gold":`gold`,Tangerine:`orange`,Turquoise:`teal`,"Electric Violet":`violet`,Lime:`lime`,Coral:`coral`,Ruby:`ruby`,Sapphire:`sapphire`,Lavender:`lavender`,Copper:`copper`,Magenta:`magenta`,"Arctic Blue":`arctic`,Cherry:`cherry`,"Fresh Mint":`mint`,"Deep Indigo":`indigo`,Lemon:`lemon`,Platinum:`platinum`,"Blood Orange":`blood`,"Ice Fire":`icefire`,"Electric Blue":`electric`,Peach:`peach`,Jade:`jade`,Amethyst:`amethyst`}[e.target.value];if(!n){$(`Choose a Color Theme from the suggestions.`),e.target.value={purple:`Midnight Purple`,blue:`Ocean Blue`,green:`Emerald`,red:`Crimson`,sunset:`Sunset`,cyan:`Electric Cyan`,pink:`Neon Pink`,gold:`Royal Gold`,orange:`Tangerine`,teal:`Turquoise`,violet:`Electric Violet`,lime:`Lime`,coral:`Coral`,ruby:`Ruby`,sapphire:`Sapphire`,lavender:`Lavender`,copper:`Copper`,magenta:`Magenta`,arctic:`Arctic Blue`,cherry:`Cherry`,mint:`Fresh Mint`,indigo:`Deep Indigo`,lemon:`Lemon`,platinum:`Platinum`,blood:`Blood Orange`,icefire:`Ice Fire`,electric:`Electric Blue`,peach:`Peach`,jade:`Jade`,amethyst:`Amethyst`}[t.theme]||`Midnight Purple`;return}t.theme=n}if(e.target.id===`repqora-app-ui`){let n={"Midnight Purple":`midnight`,"Classic Dark":`dark`,"Classic White":`light`,"Glass UI":`glass`,"Cyber UI":`cyber`,Luxury:`luxury`,"Gradient Flow":`gradient`,Monochrome:`mono`,"Soft Beige":`soft-beige`,"Deep Navy":`deep-navy`,Forest:`forest`,Burgundy:`burgundy`,Slate:`slate`,Rose:`rose`,Amber:`amber`,Ice:`ice`,Obsidian:`obsidian`,"AMOLED Black":`amoled`,Nordic:`nordic`,Sakura:`sakura`,Aurora:`aurora`,"Carbon Fiber":`carbon`,Paper:`paper`,Retro:`retro`,"Material Design":`material`,Industrial:`industrial`,Holographic:`holographic`,"Soft Neumorphism":`neumorphism`}[e.target.value];if(!n){$(`Choose an App UI Style from the suggestions.`),e.target.value={midnight:`Midnight Purple`,dark:`Classic Dark`,light:`Classic White`,glass:`Glass UI`,cyber:`Cyber UI`,luxury:`Luxury`,gradient:`Gradient Flow`,mono:`Monochrome`,"soft-beige":`Soft Beige`,"deep-navy":`Deep Navy`,forest:`Forest`,burgundy:`Burgundy`,slate:`Slate`,rose:`Rose`,amber:`Amber`,ice:`Ice`,obsidian:`Obsidian`,amoled:`AMOLED Black`,nordic:`Nordic`,sakura:`Sakura`,aurora:`Aurora`,carbon:`Carbon Fiber`,paper:`Paper`,retro:`Retro`,material:`Material Design`,industrial:`Industrial`,holographic:`Holographic`,neumorphism:`Soft Neumorphism`}[t.appUi||`midnight`]||`Midnight Purple`;return}t.appUi=n}e.target.id===`repqora-font`&&(t.font=e.target.value),e.target.id===`repqora-units`&&(t.units=e.target.value),e.target.id===`repqora-density`&&(t.density=e.target.value),e.target.id===`repqora-motion`&&(t.motion=e.target.value),To(t),$(`Settings saved.`)}if(e.target.id===`import-file`&&e.target.files[0]){let t=new FileReader;t.onload=()=>{try{let e=JSON.parse(t.result);if(e.format===`REPQORA_SELECTIVE_BACKUP`&&e.categories){Ko(e);return}if(!Array.isArray(e.days)||!Array.isArray(e.history))throw Error(`Invalid backup`);e.schedule||={},Array.isArray(e.customExercises)||(e.customExercises=[]),H=e,W(),Q(`dashboard`),$(`Full backup imported.`)}catch{$(`Invalid REPQORA backup file.`)}},t.readAsText(e.target.files[0]),e.target.value=``}}function Xo(e){(e.ctrlKey||e.metaKey)&&e.key.toLowerCase()===`k`?(e.preventDefault(),Ho()):e.key===`Escape`&&(document.getElementById(`modal-root`).innerHTML=``)}zo(),Ro(),Pa(),Lo();
+      </div>`;let t=document.getElementById(`new-training-day-name`),n=document.getElementById(`new-training-day-preview`),r=document.getElementById(`create-training-day`);t.addEventListener(`input`,()=>{n.textContent=t.value.trim()||`New training day`});function i(){let n=t.value.trim();n?H.days.some(e=>e.name.toLowerCase()===n.toLowerCase())?($(`A training day with this name already exists.`),t.focus()):(H.days.push({id:`day-`+Date.now(),name:n,exercises:[],status:`pending`,notes:``}),W(),e.innerHTML=``,Q(`workouts`),$(`Training day created.`)):(t.focus(),t.style.borderColor=`#ef4444`)}r.addEventListener(`click`,i),t.addEventListener(`keydown`,e=>{e.key===`Enter`&&i()}),t.focus()}else if(a===`delete-training-day`){let e=Number(i.dataset.day);if(!Number.isInteger(e)||!H.days[e])return;if(H.days.length<=1)return $(`Keep at least one training day.`);Go(`Delete training day?`,`This will remove this day and all its exercises from your training program.`,`Delete day`,()=>{H.days.splice(e,1),H.activeDay=Math.min(H.activeDay,H.days.length-1),W(),Q(`workouts`),$(`Training day deleted.`)})}else if(a===`finish-timer-session`){let e=no();if(e<=0)return $(`No workout time to save.`);clearInterval(to),to=null,H.manualGymTimeSeconds=Math.max(0,Number(H.manualGymTimeSeconds)||0)+e,H.workoutStarted=null,H.workoutPausedAt=null,W(),Q(`active`),$(`Saved ${ro(e)} to Total Gym Time.`)}else if(a===`toggle-workout-timer`){let e=Date.now();Number.isFinite(H.workoutStarted)?Number.isFinite(H.workoutPausedAt)?(H.workoutStarted+=e-H.workoutPausedAt,H.workoutPausedAt=null,$(`Workout resumed.`)):(H.workoutPausedAt=e,$(`Workout paused.`)):(H.workoutStarted=e,H.workoutPausedAt=null,o.status=`in-progress`,$(`Workout started.`)),W(),Q(`active`)}else{if(a===`exercise-done`&&(o.exercises[s].status=`completed`,o.exercises[s].sets.forEach(e=>e.done=!0),W(),Q(`active`),$(`Exercise marked as done.`)),a===`exercise-skip`&&(o.exercises[s].status=`skipped`,W(),Q(`active`),$(`Exercise skipped.`)),a===`exercise-reset`){let e=o.exercises[s];e.status=`pending`,e.sets.forEach(e=>{e.done=!1,e.weight=``}),W(),Q(`active`),$(`Exercise reset.`)}if(a===`add-set`){let e=o?.exercises[s];if(!e)return $(`Exercise not found.`);let t=e.sets[e.sets.length-1];e.sets.push({reps:t?t.reps:8,weight:``,done:!1}),W(),Q(`active`),$(`Set added.`)}else if(a===`remove-set`){let e=o?.exercises[s];if(!e)return $(`Exercise not found.`);if(e.sets.length<=1)return $(`Every exercise must have at least one set.`);e.sets.pop(),W(),Q(`active`),$(`Last set removed.`)}else if(a===`remove-exercise`){let e=o?.exercises[s];if(!e)return $(`Exercise not found.`);Go(`Remove exercise?`,`Remove ${e.name} from ${o.name}?`,`Remove exercise`,()=>{o.exercises.splice(s,1),W(),Q(`active`),$(`Exercise removed.`)})}else if(a===`exercise-info`&&Wo(i.dataset.name),a===`skip-day`&&(o.status=`skipped`,W(),Q(`workouts`),$(`Training day skipped.`)),a===`reset-day`)Go(`Reset training day?`,`All exercise completion and recorded weights for this day will be reset.`,`Reset day`,()=>{o.status=`pending`,o.notes=``,o.exercises.forEach(e=>{e.status=`pending`,e.sets.forEach(e=>{e.done=!1,e.weight=``})}),W(),Q(`active`),$(`Training day reset.`)});else if(a===`finish-workout`){let e=o.exercises.filter(e=>e.status===`completed`).length;Go(`Complete workout?`,`Your completed workout will be saved to your training history.`,`Done`,()=>{let t=new Date,n=t.getTime();H.history.push({id:`session-`+n,name:o.name,date:t.toLocaleString(),completedAt:t.toISOString(),status:`completed`,durationSeconds:no(),exercises:e,day:H.activeDay+1,details:o.exercises.map(e=>({name:e.name,status:e.status,sets:e.sets.map(e=>({reps:Number(e.reps)||0,weight:e.weight===``?``:Number(e.weight),done:!!e.done,completed:!!e.done}))}))}),o.status=`completed`,H.workoutStarted=null,H.workoutPausedAt=null,W(),Q(`dashboard`),$(`Workout saved to history.`)})}else{if(a===`save-notes`&&(o.notes=document.getElementById(`workout-notes`).value,W(),$(`Notes saved.`)),a===`add-exercise`){let e=document.getElementById(`custom-name`).value.trim(),t=document.getElementById(`custom-muscle`).value;if(!e)return $(`Enter an exercise name.`);if(Xa().some(t=>t.name.toLowerCase()===e.toLowerCase()))return $(`Exercise already exists.`);H.customExercises.push({name:e,muscle:t}),W(),Q(`exercises`),$(`Exercise added.`)}a===`export-data`?Yo():a===`import-data`&&document.getElementById(`import-file`).click()}}}function Qo(e){if(e.target.matches(`[data-picker-search]`)){let t=e.target.value.trim().toLowerCase();e.target.closest(`.repqora-picker`)?.querySelectorAll(`[data-picker-option]`).forEach(e=>{e.hidden=!e.dataset.search.includes(t)})}else if(e.target.matches(`[data-pr-search]`)){let t=e.target.value.trim().toLowerCase(),n=document.getElementById(`page-content`),r=n?.querySelectorAll(`[data-pr-record]`)||[],i=0;r.forEach(e=>{let n=e.querySelector(`strong`)?.textContent?.toLowerCase()||``,r=!t||n.includes(t);e.style.display=r?``:`none`,r&&i++});let a=n?.querySelector(`[data-pr-no-match]`);a&&(a.hidden=i>0||r.length===0);let o=n?.querySelector(`[data-pr-count]`);o&&(o.textContent=t?`${i} matching exercises`:`${r.length} exercises with recorded records`)}else{if(e.target.matches(`[data-planner-day-name]`)){let t=U?.days[Number(e.target.dataset.plannerDayName)];t&&(t.name=e.target.value,Y())}if(e.target.matches(`[data-planner-description]`)){let t=U?.days[Number(e.target.dataset.plannerDescription)];t&&(t.description=e.target.value,Y())}if(e.target.matches(`[data-planner-rest]`)){let t=U?.days[Number(e.target.dataset.plannerRest)];if(t){let n=Number(e.target.value);Number.isInteger(n)&&n>=0&&n<=600&&(t.restSeconds=n,Y())}}if(e.target.id===`exercise-search`){let t=e.target.value,n=document.getElementById(`library-muscle`)?.value||`All`,r=document.getElementById(`library-equipment`)?.value||`All`,i=e.target.selectionStart;document.getElementById(`page-content`).innerHTML=so(t,n,r);let a=document.getElementById(`exercise-search`);a.focus(),a.setSelectionRange(i,i)}if(e.target.matches(`[data-reps]`)){let t=H.days[H.activeDay].exercises[Number(e.target.dataset.reps)]?.sets[Number(e.target.dataset.set)];if(!t)return;let n=e.target.value;t.reps=n===``?``:Math.max(0,Math.floor(Number(n))),W()}if(e.target.matches(`[data-weight]`)){let t=H.days[H.activeDay].exercises[Number(e.target.dataset.weight)];t.sets[Number(e.target.dataset.set)].weight=e.target.value,W()}}}function $o(e){if(e.target.id===`repqora-device-mode`){let t=e.target.value;if(![`auto`,`desktop`,`mobile`].includes(t))return;try{localStorage.setItem(Ro,t)}catch(e){console.error(`Could not save REPQORA device mode:`,e),$(`Could not save device preference.`);return}Bo(),$(t===`auto`?`Automatic device detection enabled.`:t===`mobile`?`Mobile mode enabled.`:`Desktop mode enabled.`)}else{if(e.target.matches(`[data-planner-schedule]`)){let t=e.target.dataset.plannerSchedule;U&&(U.schedule[t]=e.target.value,Y())}if(e.target.matches(`[data-setdone]`)){let t=H.days[H.activeDay].exercises[Number(e.target.dataset.setdone)],n=t.sets[Number(e.target.dataset.set)];n.done=e.target.checked,t.sets.every(e=>e.done)?t.status=`completed`:t.status===`completed`&&(t.status=`pending`),W(),Q(`active`)}if(e.target.matches(`[data-schedule]`)&&(H.schedule[e.target.dataset.schedule]=e.target.value,W(),$(`Schedule updated.`)),e.target.id===`library-muscle`||e.target.id===`library-equipment`){let e=document.getElementById(`exercise-search`)?.value||``,t=document.getElementById(`library-muscle`)?.value||`All`,n=document.getElementById(`library-equipment`)?.value||`All`;document.getElementById(`page-content`).innerHTML=so(e,t,n)}if([`repqora-theme`,`repqora-app-ui`,`repqora-font`,`repqora-units`,`repqora-density`,`repqora-motion`].includes(e.target.id)){let t=X();if(e.target.id===`repqora-theme`){let n={"Midnight Purple":`purple`,"Ocean Blue":`blue`,Emerald:`green`,Crimson:`red`,Sunset:`sunset`,"Electric Cyan":`cyan`,"Neon Pink":`pink`,"Royal Gold":`gold`,Tangerine:`orange`,Turquoise:`teal`,"Electric Violet":`violet`,Lime:`lime`,Coral:`coral`,Ruby:`ruby`,Sapphire:`sapphire`,Lavender:`lavender`,Copper:`copper`,Magenta:`magenta`,"Arctic Blue":`arctic`,Cherry:`cherry`,"Fresh Mint":`mint`,"Deep Indigo":`indigo`,Lemon:`lemon`,Platinum:`platinum`,"Blood Orange":`blood`,"Ice Fire":`icefire`,"Electric Blue":`electric`,Peach:`peach`,Jade:`jade`,Amethyst:`amethyst`}[e.target.value];if(!n){$(`Choose a Color Theme from the suggestions.`),e.target.value={purple:`Midnight Purple`,blue:`Ocean Blue`,green:`Emerald`,red:`Crimson`,sunset:`Sunset`,cyan:`Electric Cyan`,pink:`Neon Pink`,gold:`Royal Gold`,orange:`Tangerine`,teal:`Turquoise`,violet:`Electric Violet`,lime:`Lime`,coral:`Coral`,ruby:`Ruby`,sapphire:`Sapphire`,lavender:`Lavender`,copper:`Copper`,magenta:`Magenta`,arctic:`Arctic Blue`,cherry:`Cherry`,mint:`Fresh Mint`,indigo:`Deep Indigo`,lemon:`Lemon`,platinum:`Platinum`,blood:`Blood Orange`,icefire:`Ice Fire`,electric:`Electric Blue`,peach:`Peach`,jade:`Jade`,amethyst:`Amethyst`}[t.theme]||`Midnight Purple`;return}t.theme=n}if(e.target.id===`repqora-app-ui`){let n={"Midnight Purple":`midnight`,"Classic Dark":`dark`,"Classic White":`light`,"Glass UI":`glass`,"Cyber UI":`cyber`,Luxury:`luxury`,"Gradient Flow":`gradient`,Monochrome:`mono`,"Soft Beige":`soft-beige`,"Deep Navy":`deep-navy`,Forest:`forest`,Burgundy:`burgundy`,Slate:`slate`,Rose:`rose`,Amber:`amber`,Ice:`ice`,Obsidian:`obsidian`,"AMOLED Black":`amoled`,Nordic:`nordic`,Sakura:`sakura`,Aurora:`aurora`,"Carbon Fiber":`carbon`,Paper:`paper`,Retro:`retro`,"Material Design":`material`,Industrial:`industrial`,Holographic:`holographic`,"Soft Neumorphism":`neumorphism`}[e.target.value];if(!n){$(`Choose an App UI Style from the suggestions.`),e.target.value={midnight:`Midnight Purple`,dark:`Classic Dark`,light:`Classic White`,glass:`Glass UI`,cyber:`Cyber UI`,luxury:`Luxury`,gradient:`Gradient Flow`,mono:`Monochrome`,"soft-beige":`Soft Beige`,"deep-navy":`Deep Navy`,forest:`Forest`,burgundy:`Burgundy`,slate:`Slate`,rose:`Rose`,amber:`Amber`,ice:`Ice`,obsidian:`Obsidian`,amoled:`AMOLED Black`,nordic:`Nordic`,sakura:`Sakura`,aurora:`Aurora`,carbon:`Carbon Fiber`,paper:`Paper`,retro:`Retro`,material:`Material Design`,industrial:`Industrial`,holographic:`Holographic`,neumorphism:`Soft Neumorphism`}[t.appUi||`midnight`]||`Midnight Purple`;return}t.appUi=n}e.target.id===`repqora-font`&&(t.font=e.target.value),e.target.id===`repqora-units`&&(t.units=e.target.value),e.target.id===`repqora-density`&&(t.density=e.target.value),e.target.id===`repqora-motion`&&(t.motion=e.target.value),To(t),$(`Settings saved.`)}if(e.target.id===`import-file`&&e.target.files[0]){let t=new FileReader;t.onload=()=>{try{let e=JSON.parse(t.result);if(e.format===`REPQORA_SELECTIVE_BACKUP`&&e.categories){Xo(e);return}if(!Array.isArray(e.days)||!Array.isArray(e.history))throw Error(`Invalid backup`);e.schedule||={},Array.isArray(e.customExercises)||(e.customExercises=[]),H=e,W(),Q(`dashboard`),$(`Full backup imported.`)}catch{$(`Invalid REPQORA backup file.`)}},t.readAsText(e.target.files[0]),e.target.value=``}}}function es(e){(e.ctrlKey||e.metaKey)&&e.key.toLowerCase()===`k`?(e.preventDefault(),Ko()):e.key===`Escape`&&(document.getElementById(`modal-root`).innerHTML=``)}Uo(),Ho(),Pa(),Lo();
