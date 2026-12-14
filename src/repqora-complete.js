@@ -218,13 +218,19 @@ function freshState() {
     history: [],
     schedule: {},
     customExercises: [],
-    workoutStarted: null
+    workoutStarted: null,
+    workoutPausedAt: null,
+    manualGymTimeSeconds: 0
   };
 }
 
 let repqoraActiveDataKey = null;
 let repqoraActivePreferencesKey = null;
 let state = freshState();
+let repqoraPlannerDraft = null;
+let repqoraPlannerDirty = false;
+let repqoraPlannerPendingPage = null;
+let repqoraPlannerPromptOpen = false;
 
 function save() {
   if (!repqoraCloudReady || !repqoraActiveDataKey) return;
@@ -328,7 +334,7 @@ function renderDashboard() {
           <div class="day-row">
             <div class="day-number">${String(i + 1).padStart(2, "0")}</div>
             <div class="grow"><strong>${escapeHTML(d.name)}</strong>
-            <small>${d.exercises.length} exercises &middot; 4 sets each</small></div>
+            <small>${escapeHTML(d.description || "")}</small></div>
             <span class="status ${d.status}">${d.status}</span>
             <div style="display:flex;align-items:center;gap:8px;">
               <button class="icon-btn" data-action="open-day" data-day="${i}">&rarr;</button>
@@ -365,12 +371,12 @@ function renderWorkouts() {
         <div class="day-card-top"><span>DAY ${String(i + 1).padStart(2, "0")}</span>
         <span class="status ${d.status}">${d.status}</span></div>
         <h2>${escapeHTML(d.name)}</h2>
-        <p>${d.exercises.length} exercises · 4 sets · 60 sec rest</p>
+        <p>${escapeHTML(d.description || "")}</p>
         <div class="mini-progress"><span style="width:${progress(d)}%"></span></div>
         <div class="day-card-bottom"><small>${progress(d)}% completed</small>
         <div class="toolbar-actions">
           <button class="btn btn-primary" data-action="open-day" data-day="${i}">&rarr;</button>
-          <button class="btn btn-quiet" data-action="rename-training-day" data-day="${i}">Rename</button>
+          <button class="btn btn-quiet" data-action="edit-training-day" data-day="${i}">Edit Day</button>
           <button class="btn btn-quiet" data-action="duplicate-training-day" data-day="${i}">Duplicate</button>
           <button class="btn btn-quiet" data-action="delete-training-day" data-day="${i}" title="Delete day">Delete</button>
         </div></div>
@@ -383,9 +389,42 @@ function progress(day) {
   return all ? Math.round(done / all * 100) : 0;
 }
 
+let repqoraWorkoutTimerInterval = null;
+
+function getRepqoraWorkoutElapsed() {
+  if (!Number.isFinite(state.workoutStarted)) return 0;
+  const endTime = Number.isFinite(state.workoutPausedAt)
+    ? state.workoutPausedAt
+    : Date.now();
+  return Math.max(0, Math.floor((endTime - state.workoutStarted) / 1000));
+}
+
+function formatRepqoraWorkoutTime(totalSeconds) {
+  const hours = Math.floor(totalSeconds / 3600);
+  const minutes = Math.floor((totalSeconds % 3600) / 60);
+  const seconds = totalSeconds % 60;
+  return [hours, minutes, seconds]
+    .map(value => String(value).padStart(2, "0"))
+    .join(":");
+}
+
+function updateRepqoraWorkoutTimer() {
+  const timer = document.getElementById("workout-elapsed");
+  if (timer) timer.textContent = formatRepqoraWorkoutTime(getRepqoraWorkoutElapsed());
+}
+
+function startRepqoraWorkoutTicker() {
+  clearInterval(repqoraWorkoutTimerInterval);
+  updateRepqoraWorkoutTimer();
+  if (!Number.isFinite(state.workoutStarted) || Number.isFinite(state.workoutPausedAt)) return;
+  repqoraWorkoutTimerInterval = setInterval(updateRepqoraWorkoutTimer, 1000);
+}
 function renderActiveDay(index) {
   const day = state.days[index];
   state.activeDay = index;
+  const workoutHasStarted = Number.isFinite(state.workoutStarted);
+  const workoutIsPaused = Number.isFinite(state.workoutPausedAt);
+  const workoutButtonLabel = !workoutHasStarted ? "Start" : workoutIsPaused ? "Resume" : "Pause";
   const exercises = day.exercises.map((e, ei) => `
     <article class="exercise-card">
       <div class="exercise-title">
@@ -417,14 +456,20 @@ function renderActiveDay(index) {
   return page("Active Workout", `Day ${index + 1} · ${escapeHTML(day.name)}`, `
     <div class="workout-toolbar panel">
       <div><span class="eyebrow">CURRENT SESSION</span><h2>${escapeHTML(day.name)}</h2>
-      <p>${day.exercises.length} exercises · 4 sets · 12 / 10 / 8 / 6 reps · 60 sec rest</p></div>
+      <p>${escapeHTML(day.description || "")}</p></div>
       <div class="toolbar-actions">
         ${button("Add exercise", "add-program-exercise", "btn-primary")}
-        ${button("Start", "start-workout", "btn-primary")}
+        ${button("Edit Day", "edit-training-day", "btn-quiet")}
+        ${button(workoutButtonLabel, "toggle-workout-timer", "btn-primary")}
         ${button("Skip Day", "skip-day", "btn-quiet")}
         ${button("Reset Day", "reset-day", "btn-quiet")}
-        ${button("Finish Workout", "finish-workout", "btn-success")}
+        ${button("Done", "finish-workout", "btn-success")}
       </div>
+    </div>
+    <div class="workout-timer-panel">
+      <div><span class="eyebrow">WORKOUT DURATION</span>
+      <strong id="workout-elapsed">${formatRepqoraWorkoutTime(getRepqoraWorkoutElapsed())}</strong></div>
+      <div style="display:flex;align-items:center;gap:14px;">${button("Finished", "finish-timer-session", "btn-success")}<span class="timer-status">${!workoutHasStarted ? "NOT STARTED" : workoutIsPaused ? "PAUSED" : "IN PROGRESS"}</span></div>
     </div>
     <div class="progress-panel"><div class="progress-label"><span>SESSION PROGRESS</span><b>${progress(day)}%</b></div>
     <div class="progress-track"><span style="width:${progress(day)}%"></span></div></div>
@@ -521,21 +566,202 @@ function renderLibrary(filter = "", selectedMuscle = "All", selectedEquipment = 
     </div>
   `);
 }
-function renderPlanner() {
-  const weekdays = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"];
-  return page("Planner", "Organize your weekly training schedule.", `
-    <div class="panel"><div class="section-head"><div><h2>Weekly Schedule</h2>
-    <p>Assign a training day or a rest day.</p></div></div>
-    <div class="schedule-list">${weekdays.map((day, i) => `
-      <div class="schedule-row"><strong>${day}</strong>
-      <select data-schedule="${day}">
-        <option value="Rest" ${(state.schedule[day] || "Rest") === "Rest" ? "selected" : ""}>Rest Day</option>
-        ${state.days.map((d, j) => `<option value="${j}" ${String(state.schedule[day]) === String(j) ? "selected" : ""}>Day ${j + 1} · ${escapeHTML(d.name)}</option>`).join("")}
-      </select></div>`).join("")}</div>
-      <p class="muted">Your five training days are kept separate from the calendar so you can arrange your week as needed.</p>
-    </div>`);
+function repqoraStartPlannerDraft() {
+  if (!repqoraPlannerDraft) {
+    state.days.forEach(day => {
+      if (!day.id) {
+        day.id = "day-" + Date.now() + "-" + Math.random().toString(36).slice(2, 7);
+      }
+    });
+
+    repqoraPlannerDraft = JSON.parse(JSON.stringify({
+      days: state.days,
+      schedule: state.schedule || {}
+    }));
+
+    const weekdays = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"];
+
+    weekdays.forEach(key => {
+      if (!repqoraPlannerDraft.schedule[key]) {
+        repqoraPlannerDraft.schedule[key] = "Rest";
+      }
+
+      const value = repqoraPlannerDraft.schedule[key];
+
+      if (value !== "Rest" && /^\d+$/.test(String(value))) {
+        const day = repqoraPlannerDraft.days[Number(value)];
+        repqoraPlannerDraft.schedule[key] = day ? day.id : "Rest";
+      }
+    });
+
+    repqoraPlannerDirty = false;
+  }
+}
+function repqoraPlannerChanged() {
+  repqoraPlannerDirty = true;
+  const status = document.getElementById("planner-draft-status");
+  if (status) status.textContent = "UNSAVED CHANGES";
 }
 
+function repqoraPlannerSave() {
+  if (!repqoraPlannerDraft) return false;
+
+  const weekdays = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"];
+  const draftDays = JSON.parse(JSON.stringify(repqoraPlannerDraft.days));
+  const seen = new Set();
+  const orderedDays = [];
+
+  for (const weekday of weekdays) {
+    const id = repqoraPlannerDraft.schedule[weekday];
+
+    if (!id || id === "Rest") continue;
+
+    const day = draftDays.find(item => String(item.id) === String(id));
+
+    if (!day) {
+      notify("A selected workout could not be found.");
+      return false;
+    }
+
+    if (seen.has(String(id))) {
+      notify("A workout can only be assigned to one weekday.");
+      return false;
+    }
+
+    seen.add(String(id));
+    orderedDays.push(day);
+  }
+
+  const remainingDays = draftDays.filter(
+    day => !seen.has(String(day.id))
+  );
+
+  const oldActiveId = state.days[state.activeDay]?.id;
+
+  state.days = [...orderedDays, ...remainingDays];
+  state.schedule = JSON.parse(JSON.stringify(repqoraPlannerDraft.schedule));
+
+  const newActiveIndex = state.days.findIndex(
+    day => day.id === oldActiveId
+  );
+
+  if (newActiveIndex >= 0) {
+    state.activeDay = newActiveIndex;
+  } else {
+    state.activeDay = Math.max(
+      0,
+      Math.min(state.activeDay, state.days.length - 1)
+    );
+  }
+
+  repqoraPlannerDraft = null;
+  repqoraPlannerDirty = false;
+
+  save();
+  notify("Training plan saved and workout order updated.");
+  return true;
+}
+function repqoraPlannerDiscard() {
+  repqoraPlannerDraft = null;
+  repqoraPlannerDirty = false;
+  notify("Planner changes discarded.");
+}
+
+function repqoraPlannerMoveDay(index, direction) {
+  const days = repqoraPlannerDraft?.days;
+  if (!days) return;
+
+  const target = index + direction;
+  if (target < 0 || target >= days.length) return;
+
+  [days[index], days[target]] = [days[target], days[index]];
+  repqoraPlannerChanged();
+  navigate("planner");
+}
+
+function repqoraPlannerMoveExercise(dayIndex, exerciseIndex, direction) {
+  const exercises = repqoraPlannerDraft?.days[dayIndex]?.exercises;
+  if (!exercises) return;
+
+  const target = exerciseIndex + direction;
+  if (target < 0 || target >= exercises.length) return;
+
+  [exercises[exerciseIndex], exercises[target]] =
+    [exercises[target], exercises[exerciseIndex]];
+
+  repqoraPlannerChanged();
+  navigate("planner");
+}
+
+function repqoraPlannerShowExitPrompt(targetPage) {
+  if (repqoraPlannerPromptOpen) return;
+
+  repqoraPlannerPendingPage = targetPage;
+  repqoraPlannerPromptOpen = true;
+
+  const modal = document.getElementById("modal-root");
+  modal.innerHTML = `
+    <div class="modal-backdrop">
+      <div class="modal exercise-detail-modal" role="dialog" aria-modal="true"
+           style="max-width:440px;width:calc(100% - 32px);">
+        <span class="eyebrow">PLANNER</span>
+        <h2 style="margin-top:12px;">Unsaved changes</h2>
+        <p>You have changes that have not been saved. What would you like to do?</p>
+        <div style="display:grid;gap:10px;margin-top:22px;">
+          <button class="btn btn-primary" data-action="planner-exit-save">Save and leave</button>
+          <button class="btn btn-quiet" data-action="planner-exit-discard">Discard and leave</button>
+          <button class="btn btn-quiet" data-action="planner-exit-stay">Stay in Planner</button>
+        </div>
+      </div>
+    </div>`;
+}
+
+function renderPlanner() {
+  repqoraStartPlannerDraft();
+
+  const draft = repqoraPlannerDraft;
+  const weekdays = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"];
+
+  return page("Planner", "Choose which workout belongs to each weekday.", `
+    <div class="panel">
+      <div class="section-head">
+        <div>
+          <span class="eyebrow">WEEKLY SCHEDULE</span>
+          <h2>Your training week</h2>
+          <p>Choose from your own training days. Save to update the workout order everywhere.</p>
+        </div>
+      </div>
+
+      <div class="schedule-list">
+        ${weekdays.map(weekday => `
+          <div class="schedule-row">
+            <strong>${weekday}</strong>
+            <select data-planner-schedule="${weekday}">
+              <option value="Rest" ${draft.schedule[weekday] === "Rest" ? "selected" : ""}>Rest Day</option>
+              ${draft.days.map((item, index) => `
+                <option value="${escapeHTML(item.id)}"
+                  ${String(draft.schedule[weekday]) === String(item.id) ? "selected" : ""}>
+                  Day ${index + 1} &middot; ${escapeHTML(item.name)}
+                </option>
+              `).join("")}
+            </select>
+          </div>
+        `).join("")}
+      </div>
+
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-top:22px;">
+        <span id="planner-draft-status" class="eyebrow">
+          ${repqoraPlannerDirty ? "UNSAVED CHANGES" : "ALL CHANGES SAVED"}
+        </span>
+
+        <div style="display:flex;gap:9px;">
+          <button class="btn btn-quiet" data-action="planner-discard">DISCARD</button>
+          <button class="btn btn-primary" data-action="planner-save">SAVE</button>
+        </div>
+      </div>
+    </div>
+  `);
+}
 function renderAnalytics() {
   const history = [...state.history].reverse();
   const unit = getPreferences().units || "kg";
@@ -574,7 +800,7 @@ function renderAnalytics() {
 
   const totalGymSeconds = history.reduce((total, workout) => {
     return total + Math.max(0, Number(workout.durationSeconds) || 0);
-  }, 0);
+  }, 0) + Math.max(0, Number(state.manualGymTimeSeconds) || 0);
 
   const totalGymHours = Math.floor(totalGymSeconds / 3600);
   const totalGymMinutes = Math.floor((totalGymSeconds % 3600) / 60);
@@ -648,19 +874,101 @@ function renderAchievements() {
 function renderSettings() {
   const prefs = getPreferences();
 
+  const themeOptions = [
+    ["purple","Midnight Purple","#a855f7"],["blue","Ocean Blue","#38a9ff"],
+    ["green","Emerald","#35c78a"],["red","Crimson","#e34c68"],
+    ["sunset","Sunset","#e58a42"],["cyan","Electric Cyan","#00e5ff"],
+    ["pink","Neon Pink","#ff3cac"],["gold","Royal Gold","#e5b341"],
+    ["orange","Tangerine","#ff8c42"],["teal","Turquoise","#20c9b0"],
+    ["violet","Electric Violet","#8b5cf6"],["lime","Lime","#a3e635"],
+    ["coral","Coral","#ff766e"],["ruby","Ruby","#d72655"],
+    ["sapphire","Sapphire","#2864dc"],["lavender","Lavender","#b69cff"],
+    ["copper","Copper","#bd7448"],["magenta","Magenta","#e040fb"],
+    ["arctic","Arctic Blue","#7dd3fc"],["cherry","Cherry","#c2185b"],
+    ["mint","Fresh Mint","#5eead4"],["indigo","Deep Indigo","#4f46e5"],
+    ["lemon","Lemon","#eab308"],["platinum","Platinum","#aeb8c4"],
+    ["blood","Blood Orange","#ea580c"],["icefire","Ice Fire","#06b6d4"],
+    ["electric","Electric Blue","#2563eb"],["peach","Peach","#fbad8b"],
+    ["jade","Jade","#00a878"],["amethyst","Amethyst","#9333ea"]
+  ];
+
+  const uiOptions = [
+    ["midnight","Midnight Purple","#171126"],
+    ["dark","Classic Dark","#252525"],
+    ["light","Classic White","#f4f4f5"],
+    ["glass","Glass UI","#25334a"],
+    ["cyber","Cyber UI","#101020"],
+    ["luxury","Luxury","#211b16"],
+    ["gradient","Gradient Flow","#43236b"],
+    ["mono","Monochrome","#555555"],
+    ["soft-beige","Soft Beige","#e8ddc8"],
+    ["deep-navy","Deep Navy","#101d38"],
+    ["forest","Forest","#173c2b"],
+    ["burgundy","Burgundy","#451b2b"],
+    ["slate","Slate","#394454"],
+    ["rose","Rose","#f2dce5"],
+    ["amber","Amber","#493016"],
+    ["ice","Ice","#dcecf4"],
+    ["obsidian","Obsidian","#101014"],
+    ["amoled","AMOLED Black","#000000"],
+    ["nordic","Nordic","#dce5ec"],
+    ["sakura","Sakura","#f8dce9"],
+    ["aurora","Aurora","#142b35"],
+    ["carbon","Carbon Fiber","#242424"],
+    ["paper","Paper","#eee9dc"],
+    ["retro","Retro","#493b2c"],
+    ["material","Material Design","#263238"],
+    ["industrial","Industrial","#343638"],
+    ["holographic","Holographic","#30234c"],
+    ["neumorphism","Soft Neumorphism","#d8dce4"]
+  ];
+
+  const selectedTheme = themeOptions.find(x => x[0] === prefs.theme) || themeOptions[0];
+  const selectedUI = uiOptions.find(x => x[0] === (prefs.appUi || "midnight")) || uiOptions[0];
+
+  const picker = (type, options, selected) => `
+    <div class="repqora-picker" data-picker="${type}">
+      <button type="button" class="repqora-picker-trigger" data-picker-toggle="${type}" aria-expanded="false">
+        <span class="repqora-picker-current">
+          <span class="repqora-picker-swatch" style="--picker-color:${selected[2]}"></span>
+          <span class="repqora-picker-selected">${selected[1]}</span>
+        </span>
+        <span class="repqora-picker-chevron">⌄</span>
+      </button>
+      <div class="repqora-picker-menu" hidden>
+        <div class="repqora-picker-search-wrap">
+          <span>⌕</span>
+          <input type="search" class="repqora-picker-search" data-picker-search="${type}" placeholder="Search ${type === "theme" ? "color themes" : "UI styles"}..." autocomplete="off">
+        </div>
+        <div class="repqora-picker-options">
+          ${options.map(option => `
+            <button type="button" class="repqora-picker-option ${option[0] === selected[0] ? "selected" : ""}"
+              data-picker-option="${type}" data-value="${option[0]}" data-label="${option[1]}"
+              data-search="${(option[1] + " " + option[0]).toLowerCase()}">
+              <span class="repqora-picker-swatch" style="--picker-color:${option[2]}"></span>
+              <span>${option[1]}</span>
+              <span class="repqora-picker-check">${option[0] === selected[0] ? "✓" : ""}</span>
+            </button>
+          `).join("")}
+        </div>
+      </div>
+      <input type="hidden" id="repqora-${type === "theme" ? "theme" : "app-ui"}" value="${selected[1]}">
+    </div>
+  `;
+
   return page("Settings", "Control the look and feel of your REPQORA workspace.", `
     <div class="settings-grid">
       <section class="panel settings-panel">
 <span class="eyebrow">APPEARANCE</span>
         <h2>Theme & Colors</h2>
-        <label class="setting-label" for="repqora-theme">Color theme</label>
-        <select id="repqora-theme" class="setting-control">
-          <option value="purple" ${prefs.theme === "purple" ? "selected" : ""}>Midnight Purple</option>
-          <option value="blue" ${prefs.theme === "blue" ? "selected" : ""}>Ocean Blue</option>
-          <option value="green" ${prefs.theme === "green" ? "selected" : ""}>Emerald</option>
-          <option value="red" ${prefs.theme === "red" ? "selected" : ""}>Crimson</option>
-          <option value="sunset" ${prefs.theme === "sunset" ? "selected" : ""}>Sunset</option>
-        </select>
+        <label class="setting-label">Color Theme</label>
+        ${picker("theme", themeOptions, selectedTheme)}
+
+        <label class="setting-label">App UI Style</label>
+        ${picker("ui", uiOptions, selectedUI)}
+
+        <p class="muted">Changes the overall appearance of your REPQORA workspace.</p>
+
         <label class="setting-label" for="repqora-font">Interface font size</label>
         <select id="repqora-font" class="setting-control">
           <option value="small" ${prefs.font === "small" ? "selected" : ""}>Small</option>
@@ -761,22 +1069,71 @@ function renderWorkoutDetail() {
 function renderPersonalRecords() {
   const unit = getPreferences().units || "kg";
   const records = {};
+
   for (const workout of state.history) for (const exercise of workout.details || []) {
     if (!exercise.name) continue;
+
     for (const set of exercise.sets || []) {
       const weight = Number(set.weight);
       if (!set.done || !Number.isFinite(weight) || weight <= 0) continue;
+
       if (!records[exercise.name] || weight > records[exercise.name].weight) {
-        records[exercise.name] = { name: exercise.name, weight, reps: Number(set.reps) || 0, date: workout.date || "" };
+        records[exercise.name] = {
+          name: exercise.name,
+          weight,
+          reps: Number(set.reps) || 0,
+          date: workout.date || ""
+        };
       }
     }
   }
+
   const list = Object.values(records).sort((a, b) => b.weight - a.weight);
-  return page("Personal Records", "Your highest recorded completed-set weights.", `
+
+  return page("Personal Records", "Your recorded progress.", `
     <div class="panel">
-      <div class="section-head"><div><h2>Your Personal Records</h2><p>${list.length} exercises with recorded records</p></div></div>
-      ${list.length ? list.map(r => `<div class="activity-row"><span class="activity-dot"></span><div class="grow"><strong>${escapeHTML(r.name)}</strong><small>${r.reps} reps · ${escapeHTML(r.date)}</small></div><b>${r.weight} ${escapeHTML(unit)}</b></div>`).join("") : `<div class="empty"><strong>No records yet</strong><p>Complete sets with recorded weights to build your personal records.</p></div>`}
-    </div>`);
+      <div class="section-head">
+        <div>
+          <h2>Your Personal Records</h2>
+          <p data-pr-count>${list.length} exercises with recorded records</p>
+        </div>
+      </div>
+
+      ${list.length ? `
+        <input
+          type="search"
+          data-pr-search
+          placeholder="Search exercise (e.g. Lat Pulldown)..."
+          autocomplete="off"
+          aria-label="Search personal records"
+          style="width:100%;box-sizing:border-box;margin:12px 0 18px;padding:14px;border-radius:12px;"
+        >
+
+        <div data-pr-list>
+          ${list.map(r => `
+            <div class="activity-row" data-pr-record>
+              <span class="activity-dot"></span>
+              <div class="grow">
+                <strong>${escapeHTML(r.name)}</strong>
+                <small>${r.reps} reps · ${escapeHTML(r.date)}</small>
+              </div>
+              <b>${r.weight} ${escapeHTML(unit)}</b>
+            </div>
+          `).join("")}
+        </div>
+
+        <div class="empty" data-pr-no-match hidden>
+          <strong>No matching exercise</strong>
+          <p>Try another exercise name.</p>
+        </div>
+      ` : `
+        <div class="empty">
+          <strong>No records yet</strong>
+          <p>Complete sets with recorded weights to build your personal records.</p>
+        </div>
+      `}
+    </div>
+  `);
 }
 
 const pages = {
@@ -816,7 +1173,8 @@ function getPreferences() {
     font: "normal",
     units: "kg",
     density: "comfortable",
-    motion: "full"
+    motion: "full",
+    appUi: "midnight"
   };
 
   if (!repqoraCloudReady || !repqoraActivePreferencesKey) {
@@ -1105,21 +1463,237 @@ function applyPreferences() {
   const prefs = getPreferences();
 
 
-  const themes = {
-    purple: ["#0b0911", "#14111d", "#a855f7", "#e879f9"],
-    blue: ["#08121c", "#111d2b", "#38a9ff", "#78d5ff"],
-    green: ["#09140f", "#132019", "#35c78a", "#78e6b5"],
-    red: ["#180b10", "#241219", "#e34c68", "#ff8ba0"],
-    sunset: ["#17100d", "#241914", "#e58a42", "#ffc078"]
+const themes = {
+    "purple": ["#a855f7", "#e879f9"],
+    "blue": ["#38a9ff", "#78d5ff"],
+    "green": ["#35c78a", "#78e6b5"],
+    "red": ["#e34c68", "#ff8ba0"],
+    "sunset": ["#e58a42", "#ffc078"],
+    "cyan": ["#06d6e8", "#80f5ff"],
+    "pink": ["#ff3fa4", "#ff8acb"],
+    "gold": ["#e5b341", "#ffe08a"],
+    "orange": ["#ff812e", "#ffb16b"],
+    "teal": ["#14b8a6", "#67e8d5"],
+    "violet": ["#7c3aed", "#b69aff"],
+    "lime": ["#a3d92f", "#d4ff70"],
+    "coral": ["#ff705f", "#ffaaa0"],
+    "ruby": ["#dc264f", "#ff7998"],
+    "sapphire": ["#315fe8", "#82a5ff"],
+    "lavender": ["#b69cff", "#e0d1ff"],
+    "copper": ["#bd7545", "#e5aa7d"],
+    "magenta": ["#d946ef", "#f0abfc"],
+    "arctic": ["#65c7ff", "#b4e7ff"],
+    "cherry": ["#ed4264", "#ff91a5"],
+    "mint": ["#43d9a3", "#a0f4d0"],
+    "indigo": ["#5865f2", "#9ba4ff"],
+    "lemon": ["#d6c928", "#fff27a"],
+    "platinum": ["#aeb8c7", "#e2e8f0"],
+    "blood": ["#e04425", "#ff875f"],
+    "icefire": ["#3ddbd9", "#ff668c"],
+    "electric": ["#245bff", "#55c8ff"],
+    "peach": ["#ff9b80", "#ffd0b8"],
+    "jade": ["#16a36a", "#70e6a8"],
+    "amethyst": ["#9966cc", "#d6a8ff"]
   };
 
   const colors = themes[prefs.theme] || themes.purple;
   const rootStyle = document.documentElement.style;
 
-  rootStyle.setProperty("--bg", colors[0]);
-  rootStyle.setProperty("--panel", colors[1]);
-  rootStyle.setProperty("--purple", colors[2]);
-  rootStyle.setProperty("--pink", colors[3]);
+  const uiPresets = {
+    midnight: {
+      bg: "#111014", panel: "#19171d", panel2: "#222027",
+      line: "#302d35", text: "#f5f3f7", muted: "#aaa5b0",
+      sidebar: "#151318", topbar: "#151318",
+      radius: "11px", shadow: "0 4px 18px rgba(0,0,0,.14)"
+    },
+    dark: {
+      bg: "#111315", panel: "#1b1e21", panel2: "#25292d",
+      line: "#343a40", text: "#f1f3f5", muted: "#a0a7af",
+      sidebar: "#171a1d", topbar: "#171a1d",
+      radius: "8px", shadow: "0 4px 16px rgba(0,0,0,.16)"
+    },
+    light: {
+      bg: "#f3f5f8", panel: "#ffffff", panel2: "#f1f3f6",
+      line: "#dce1e8", text: "#202630", muted: "#707987",
+      sidebar: "#ffffff", topbar: "#ffffff",
+      radius: "11px", shadow: "0 3px 14px rgba(30,40,55,.045)"
+    },
+    glass: {
+      bg: "#111722", panel: "rgba(31,39,52,.78)",
+      panel2: "rgba(42,52,68,.72)", line: "rgba(190,205,225,.15)",
+      text: "#edf1f7", muted: "#a7b0bf",
+      sidebar: "rgba(22,29,41,.92)", topbar: "rgba(22,29,41,.90)",
+      radius: "15px", shadow: "0 8px 26px rgba(0,0,0,.16)"
+    },
+    cyber: {
+      bg: "#101518", panel: "#171f22", panel2: "#202a2d",
+      line: "#344347", text: "#edf4f3", muted: "#9eafad",
+      sidebar: "#131b1e", topbar: "#131b1e",
+      radius: "5px", shadow: "0 3px 14px rgba(0,0,0,.16)"
+    },
+    luxury: {
+      bg: "#171612", panel: "#211f1a", panel2: "#2a2721",
+      line: "#403b30", text: "#f2eee5", muted: "#b4ac9d",
+      sidebar: "#1b1915", topbar: "#1b1915",
+      radius: "7px", shadow: "0 5px 18px rgba(0,0,0,.18)"
+    },
+    gradient: {
+      bg: "#15141b", panel: "#201e27", panel2: "#292631",
+      line: "#3a3644", text: "#f3f0f7", muted: "#aaa4b5",
+      sidebar: "#19171f", topbar: "#19171f",
+      radius: "13px", shadow: "0 4px 18px rgba(0,0,0,.15)"
+    },
+    mono: {
+      bg: "#111111", panel: "#1c1c1c", panel2: "#272727",
+      line: "#3a3a3a", text: "#f2f2f2", muted: "#a5a5a5",
+      sidebar: "#151515", topbar: "#151515",
+      radius: "5px", shadow: "none"
+    },
+    "soft-beige": {
+      bg: "#f4f0e8", panel: "#fffdf8", panel2: "#eee8dc",
+      line: "#ded5c7", text: "#302c26", muted: "#82796d",
+      sidebar: "#fffdf8", topbar: "#fffdf8",
+      radius: "13px", shadow: "0 4px 16px rgba(70,55,35,.06)"
+    },
+    "deep-navy": {
+      bg: "#101827", panel: "#182438", panel2: "#223149",
+      line: "#30415a", text: "#edf2fa", muted: "#a0aec2",
+      sidebar: "#141f31", topbar: "#141f31",
+      radius: "9px", shadow: "0 5px 18px rgba(0,0,0,.18)"
+    },
+    forest: {
+      bg: "#101914", panel: "#19251e", panel2: "#233229",
+      line: "#35483b", text: "#edf3ee", muted: "#a3b2a7",
+      sidebar: "#141f18", topbar: "#141f18",
+      radius: "10px", shadow: "0 5px 18px rgba(0,0,0,.16)"
+    },
+    burgundy: {
+      bg: "#1b1217", panel: "#281b22", panel2: "#35252d",
+      line: "#49333e", text: "#f5edf0", muted: "#bba9b0",
+      sidebar: "#21171c", topbar: "#21171c",
+      radius: "9px", shadow: "0 5px 18px rgba(0,0,0,.18)"
+    },
+    slate: {
+      bg: "#181d24", panel: "#222a34", panel2: "#2c3642",
+      line: "#3b4857", text: "#edf1f5", muted: "#a5b0bc",
+      sidebar: "#1c242d", topbar: "#1c242d",
+      radius: "8px", shadow: "0 4px 16px rgba(0,0,0,.16)"
+    },
+    rose: {
+      bg: "#f7f0f2", panel: "#ffffff", panel2: "#f1e7eb",
+      line: "#e5d6dd", text: "#30252b", muted: "#887780",
+      sidebar: "#ffffff", topbar: "#ffffff",
+      radius: "13px", shadow: "0 4px 16px rgba(90,45,65,.06)"
+    },
+    amber: {
+      bg: "#191710", panel: "#242117", panel2: "#302c20",
+      line: "#49412e", text: "#f5f0e3", muted: "#b7ad96",
+      sidebar: "#1e1c14", topbar: "#1e1c14",
+      radius: "8px", shadow: "0 5px 18px rgba(0,0,0,.18)"
+    },
+    ice: {
+      bg: "#eef3f7", panel: "#ffffff", panel2: "#e5edf3",
+      line: "#d3dfe8", text: "#253440", muted: "#718391",
+      sidebar: "#ffffff", topbar: "#ffffff",
+      radius: "12px", shadow: "0 4px 16px rgba(40,70,95,.05)"
+    }    ,
+    obsidian: {
+      bg: "#08090c", panel: "#111318", panel2: "#1a1d24",
+      line: "#292d36", text: "#f4f5f7", muted: "#969daa",
+      sidebar: "#0c0e12", topbar: "#0c0e12",
+      radius: "6px", shadow: "0 8px 25px rgba(0,0,0,.35)"
+    },
+    amoled: {
+      bg: "#000000", panel: "#080808", panel2: "#121212",
+      line: "#252525", text: "#ffffff", muted: "#999999",
+      sidebar: "#000000", topbar: "#000000",
+      radius: "4px", shadow: "none"
+    },
+    nordic: {
+      bg: "#e9eff4", panel: "#f8fafc", panel2: "#dfe8ef",
+      line: "#cbd8e2", text: "#263746", muted: "#718596",
+      sidebar: "#dce6ee", topbar: "#f8fafc",
+      radius: "10px", shadow: "0 5px 18px rgba(40,65,85,.08)"
+    },
+    sakura: {
+      bg: "#21131d", panel: "#30202d", panel2: "#402b3b",
+      line: "#604257", text: "#fff0f7", muted: "#c6a7b8",
+      sidebar: "#291a25", topbar: "#291a25",
+      radius: "18px", shadow: "0 8px 25px rgba(0,0,0,.2)"
+    },
+    aurora: {
+      bg: "#0b1720", panel: "#12232c", panel2: "#1b343b",
+      line: "#315052", text: "#e8fff8", muted: "#9bbdb5",
+      sidebar: "#0d1d25", topbar: "#0d1d25",
+      radius: "16px", shadow: "0 0 25px rgba(35,210,170,.08)"
+    },
+    carbon: {
+      bg: "#17191b", panel: "#222528", panel2: "#2c3033",
+      line: "#41464a", text: "#f1f3f4", muted: "#a2a8ac",
+      sidebar: "#1b1e20", topbar: "#1b1e20",
+      radius: "3px", shadow: "0 5px 15px rgba(0,0,0,.3)"
+    },
+    paper: {
+      bg: "#eee9df", panel: "#faf7ef", panel2: "#e7e0d3",
+      line: "#d2c8b7", text: "#302c25", muted: "#817969",
+      sidebar: "#e5ddcf", topbar: "#faf7ef",
+      radius: "2px", shadow: "0 3px 12px rgba(65,50,30,.08)"
+    },
+    retro: {
+      bg: "#201b17", panel: "#302820", panel2: "#40352a",
+      line: "#62503b", text: "#f7e8c9", muted: "#c0aa83",
+      sidebar: "#282119", topbar: "#282119",
+      radius: "2px", shadow: "4px 4px 0 rgba(0,0,0,.22)"
+    },
+    material: {
+      bg: "#171923", panel: "#242735", panel2: "#303446",
+      line: "#454a60", text: "#f1f0f8", muted: "#a7a9bd",
+      sidebar: "#1e2130", topbar: "#242735",
+      radius: "16px", shadow: "0 5px 18px rgba(0,0,0,.22)"
+    },
+    industrial: {
+      bg: "#202326", panel: "#2b3034", panel2: "#383f44",
+      line: "#515b61", text: "#f1f3f4", muted: "#aab2b6",
+      sidebar: "#252a2e", topbar: "#252a2e",
+      radius: "4px", shadow: "0 5px 14px rgba(0,0,0,.25)"
+    },
+    holographic: {
+      bg: "#10101e", panel: "#1c1b31", panel2: "#292541",
+      line: "#51466e", text: "#f6f0ff", muted: "#b9afd1",
+      sidebar: "#17152a", topbar: "#17152a",
+      radius: "18px", shadow: "0 0 22px rgba(150,90,255,.13)"
+    },
+    neumorphism: {
+      bg: "#252a33", panel: "#303641", panel2: "#363d49",
+      line: "#424b59", text: "#edf1f7", muted: "#aab4c3",
+      sidebar: "#2c323c", topbar: "#2c323c",
+      radius: "20px", shadow: "7px 7px 16px rgba(0,0,0,.25), -5px -5px 14px rgba(255,255,255,.035)"
+    }
+  };
+  const appUi = uiPresets[prefs.appUi] ? prefs.appUi : "midnight";
+  const ui = uiPresets[appUi];
+
+  document.documentElement.dataset.appUi = appUi;
+
+  rootStyle.setProperty("--bg", ui.bg);
+  rootStyle.setProperty("--panel", ui.panel);
+  rootStyle.setProperty("--panel2", ui.panel2);
+  rootStyle.setProperty("--line", ui.line);
+  rootStyle.setProperty("--text", ui.text);
+  rootStyle.setProperty("--muted", ui.muted);
+  rootStyle.setProperty("--ui-sidebar", ui.sidebar);
+  rootStyle.setProperty("--ui-topbar", ui.topbar);
+  rootStyle.setProperty("--ui-radius", ui.radius);
+  rootStyle.setProperty("--ui-shadow", ui.shadow);
+  rootStyle.setProperty("--ui-accent", colors[0]);
+  rootStyle.setProperty("--ui-accent2", colors[1]);
+  rootStyle.setProperty("--ui-accent-soft", "color-mix(in srgb, " + colors[0] + " 15%, transparent)");
+  rootStyle.setProperty("--ui-accent-border", "color-mix(in srgb, " + colors[0] + " 42%, " + ui.line + ")");
+  rootStyle.setProperty("--ui-track", "color-mix(in srgb, " + ui.text + " 10%, " + ui.panel2 + ")");
+  rootStyle.setProperty("color-scheme", ["light", "soft-beige", "rose", "ice", "nordic", "paper"].includes(appUi) ? "light" : "dark");
+
+  rootStyle.setProperty("--purple", colors[0]);
+  rootStyle.setProperty("--pink", colors[1]);
 
   document.body.style.fontSize =
     prefs.font === "small" ? "13px" :
@@ -1215,7 +1789,17 @@ function shell() {
   .mini-progress,.progress-track{height:5px;background:#30283b;border-radius:9px;overflow:hidden}.mini-progress{margin:19px 0}
   .mini-progress span,.progress-track span{height:100%;display:block;background:linear-gradient(90deg,#8b35d5,#e879f9)}
   .day-card-bottom small{color:var(--muted);font-size:10px}
-  .workout-toolbar{display:flex;justify-content:space-between;align-items:center;gap:20px}.workout-toolbar h2{margin:8px 0}.toolbar-actions{display:flex;gap:7px;flex-wrap:wrap}
+  .workout-timer-panel{
+    display:flex;justify-content:space-between;align-items:center;
+    gap:16px;margin-top:14px;padding:18px 20px;
+    background:linear-gradient(120deg,#1d142b,#17111f);
+    border:1px solid #49315f;border-radius:12px;
+  }
+  .workout-timer-panel strong{
+    display:block;margin-top:7px;font:600 30px 'Space Grotesk';
+    letter-spacing:2px;color:#e3b5ff;font-variant-numeric:tabular-nums;
+  }
+  .timer-status{color:#c69aff;font-size:10px;font-weight:700;letter-spacing:1px}  .workout-toolbar{display:flex;justify-content:space-between;align-items:center;gap:20px}.workout-toolbar h2{margin:8px 0}.toolbar-actions{display:flex;gap:7px;flex-wrap:wrap}
   .progress-panel{margin:18px 0 22px}.progress-label{display:flex;justify-content:space-between;font-size:10px;color:var(--muted);margin-bottom:9px}
   .progress-label b{color:#d99aff}.exercise-stack{display:grid;gap:13px}.exercise-card{background:var(--panel);border:1px solid var(--line);border-radius:11px;padding:18px}
   .exercise-title{display:flex;align-items:center;gap:12px}.exercise-title h3{font-size:14px;margin:0 0 5px}.exercise-title small{color:var(--muted);font-size:11px}
@@ -1392,7 +1976,635 @@ function shell() {
     .settings-grid{grid-template-columns:1fr}
     .library-filter-panel select{flex:1}
   }
-  </style>
+
+  /* REPQORA UNIFIED APP UI SYSTEM */
+
+  html[data-app-ui] {
+    --ui-accent: var(--purple);
+    --ui-accent2: var(--pink);
+    --ui-accent-soft: color-mix(in srgb, var(--ui-accent) 11%, transparent);
+    --ui-accent-border: color-mix(in srgb, var(--ui-accent) 35%, var(--line));
+    --ui-track: color-mix(in srgb, var(--text) 10%, var(--panel2));
+    --ui-surface: var(--panel);
+    --ui-surface-raised: var(--panel2);
+  }
+
+  html[data-app-ui] body,
+  html[data-app-ui] .app-shell,
+  html[data-app-ui] .main-area,
+  html[data-app-ui] .main-content {
+    background: var(--bg) !important;
+    color: var(--text) !important;
+  }
+
+  html[data-app-ui] .sidebar,
+  html[data-app-ui] .topbar {
+    background: var(--ui-sidebar) !important;
+    color: var(--text) !important;
+    border-color: var(--line) !important;
+  }
+
+  html[data-app-ui] .topbar {
+    background: var(--ui-topbar) !important;
+  }
+
+  html[data-app-ui] .panel,
+  html[data-app-ui] .stat-card,
+  html[data-app-ui] .day-card,
+  html[data-app-ui] .achievement-card,
+  html[data-app-ui] .exercise-card,
+  html[data-app-ui] .library-item,
+  html[data-app-ui] .settings-panel,
+  html[data-app-ui] .workout-timer-panel,
+  html[data-app-ui] .welcome-panel,
+  html[data-app-ui] .notes-panel,
+  html[data-app-ui] .progress-panel,
+  html[data-app-ui] .custom-exercise,
+  html[data-app-ui] .repqora-dialog,
+  html[data-app-ui] .repqora-search-modal,
+  html[data-app-ui] .modal {
+    background: var(--panel) !important;
+    color: var(--text) !important;
+    border: 1px solid var(--line) !important;
+    border-radius: var(--ui-radius) !important;
+    box-shadow: var(--ui-shadow);
+  }
+
+  html[data-app-ui] .panel h1,
+  html[data-app-ui] .panel h2,
+  html[data-app-ui] .panel h3,
+  html[data-app-ui] .page-heading h1,
+  html[data-app-ui] .stat-card strong,
+  html[data-app-ui] .modal h1,
+  html[data-app-ui] .modal h2,
+  html[data-app-ui] .modal h3 {
+    color: var(--text) !important;
+  }
+
+  html[data-app-ui] .muted,
+  html[data-app-ui] .setting-label,
+  html[data-app-ui] .nav-label,
+  html[data-app-ui] .sidebar-bottom,
+  html[data-app-ui] .topbar-label,
+  html[data-app-ui] .day-card-bottom small,
+  html[data-app-ui] .exercise-title small,
+  html[data-app-ui] .notes-panel label,
+  html[data-app-ui] .progress-label,
+  html[data-app-ui] .library-tools span,
+  html[data-app-ui] .library-equipment,
+  html[data-app-ui] .modal p,
+  html[data-app-ui] .modal li {
+    color: var(--muted) !important;
+  }
+
+  html[data-app-ui] .brand span,
+  html[data-app-ui] .repqora-credit,
+  html[data-app-ui] .eyebrow,
+  html[data-app-ui] .empty-icon,
+  html[data-app-ui] .text-btn,
+  html[data-app-ui] .progress-label b,
+  html[data-app-ui] .timer-status,
+  html[data-app-ui] .welcome-panel h2 span {
+    color: var(--ui-accent) !important;
+  }
+
+  html[data-app-ui] .nav-link {
+    color: var(--muted) !important;
+    background: transparent !important;
+    border-radius: var(--ui-radius) !important;
+    box-shadow: none !important;
+    transition: background .18s ease, color .18s ease;
+  }
+
+  html[data-app-ui] .nav-link:hover,
+  html[data-app-ui] .nav-link.active {
+    background: var(--ui-accent-soft) !important;
+    color: var(--ui-accent) !important;
+    box-shadow: inset 3px 0 0 var(--ui-accent) !important;
+  }
+
+  html[data-app-ui] .nav-icon {
+    color: inherit !important;
+    filter: none !important;
+  }
+
+  html[data-app-ui] .welcome-panel,
+  html[data-app-ui] .workout-timer-panel {
+    background: var(--panel) !important;
+    border-color: var(--line) !important;
+  }
+
+  html[data-app-ui] .welcome-mark {
+    color: var(--muted) !important;
+    opacity: .10;
+  }
+
+  html[data-app-ui] .welcome-mark span {
+    color: var(--ui-accent) !important;
+  }
+
+  html[data-app-ui] .day-number,
+  html[data-app-ui] .exercise-index,
+  html[data-app-ui] .exercise-detail-meta span,
+  html[data-app-ui] .avatar,
+  html[data-app-ui] .achievement-icon {
+    background: var(--panel2) !important;
+    color: var(--muted) !important;
+    border: 1px solid var(--line) !important;
+    box-shadow: none !important;
+  }
+
+  html[data-app-ui] .set-row,
+  html[data-app-ui] .set-head,
+  html[data-app-ui] .schedule-row,
+  html[data-app-ui] .activity-row,
+  html[data-app-ui] .day-row {
+    border-color: var(--line) !important;
+    color: var(--text);
+  }
+
+  html[data-app-ui] .mini-progress,
+  html[data-app-ui] .progress-track {
+    background: var(--ui-track) !important;
+  }
+
+  html[data-app-ui] .mini-progress span,
+  html[data-app-ui] .progress-track span {
+    background: var(--ui-accent) !important;
+    border-radius: 20px;
+  }
+
+  html[data-app-ui] button,
+  html[data-app-ui] .btn {
+    border-radius: var(--ui-radius);
+  }
+
+  html[data-app-ui] .btn-primary {
+    background: var(--ui-accent) !important;
+    border-color: var(--ui-accent) !important;
+    color: #ffffff !important;
+  }
+
+  html[data-app-ui] .btn:not(.btn-primary):not(.btn-success) {
+    background: var(--panel2) !important;
+    color: var(--text) !important;
+    border-color: var(--line) !important;
+  }
+
+  html[data-app-ui] .btn-quiet,
+  html[data-app-ui] .icon-btn,
+  html[data-app-ui] .text-btn {
+    background: transparent !important;
+  }
+
+  html[data-app-ui] .btn-success {
+    background: #17452e !important;
+    border-color: #246c47 !important;
+    color: #b7f5ce !important;
+  }
+
+  html[data-app-ui] input:not([type="checkbox"]):not([type="radio"]),
+  html[data-app-ui] select,
+  html[data-app-ui] textarea,
+  html[data-app-ui] .search-input,
+  html[data-app-ui] .setting-control,
+  html[data-app-ui] #repqora-global-search {
+    background: var(--panel2) !important;
+    color: var(--text) !important;
+    border: 1px solid var(--line) !important;
+    border-radius: var(--ui-radius) !important;
+  }
+
+  html[data-app-ui] input::placeholder,
+  html[data-app-ui] textarea::placeholder {
+    color: var(--muted) !important;
+    opacity: .8;
+  }
+
+  html[data-app-ui] input[type="checkbox"],
+  html[data-app-ui] input[type="radio"] {
+    accent-color: var(--ui-accent) !important;
+  }
+
+  html[data-app-ui] input:focus,
+  html[data-app-ui] select:focus,
+  html[data-app-ui] textarea:focus,
+  html[data-app-ui] #repqora-global-search:focus {
+    border-color: var(--ui-accent) !important;
+    box-shadow: 0 0 0 3px var(--ui-accent-soft) !important;
+    outline: none;
+  }
+
+  html[data-app-ui] .library-item:hover {
+    background: var(--panel2) !important;
+    border-color: var(--ui-accent-border) !important;
+  }
+
+  html[data-app-ui] .achievement-card.unlocked {
+    border-color: var(--ui-accent-border) !important;
+  }
+
+  html[data-app-ui] .status {
+    background: var(--panel2) !important;
+    color: var(--muted) !important;
+  }
+
+  html[data-app-ui] .status.completed {
+    background: rgba(46,160,100,.14) !important;
+    color: #55c98b !important;
+  }
+
+  html[data-app-ui] .status.skipped {
+    background: rgba(210,145,65,.14) !important;
+    color: #d9a45f !important;
+  }
+
+  html[data-app-ui] .modal-close {
+    color: var(--text) !important;
+  }
+
+  html[data-app-ui] .toast {
+    background: var(--panel2) !important;
+    color: var(--text) !important;
+    border: 1px solid var(--line) !important;
+  }
+
+  html[data-app-ui] .repqora-search-result,
+  html[data-app-ui] .repqora-search-hint,
+  html[data-app-ui] .repqora-search-footer {
+    color: var(--muted) !important;
+    border-color: var(--line) !important;
+  }
+
+  html[data-app-ui] .repqora-search-result:hover {
+    background: var(--panel2) !important;
+  }
+
+  html[data-app-ui] .repqora-danger-btn {
+    background: #9e3450 !important;
+    border-color: #b94a65 !important;
+    color: white !important;
+  }
+
+  html[data-app-ui="light"] {
+    color-scheme: light;
+  }
+
+  html[data-app-ui="light"] .status.completed {
+    background: #e0f3e8 !important;
+    color: #17633c !important;
+  }
+
+  html[data-app-ui="light"] .status.skipped {
+    background: #fff0d9 !important;
+    color: #805016 !important;
+  }
+
+  html[data-app-ui="glass"] .panel,
+  html[data-app-ui="glass"] .stat-card,
+  html[data-app-ui="glass"] .day-card,
+  html[data-app-ui="glass"] .achievement-card,
+  html[data-app-ui="glass"] .exercise-card,
+  html[data-app-ui="glass"] .library-item,
+  html[data-app-ui="glass"] .settings-panel,
+  html[data-app-ui="glass"] .modal,
+  html[data-app-ui="glass"] .sidebar,
+  html[data-app-ui="glass"] .topbar {
+    backdrop-filter: blur(16px) saturate(125%);
+    -webkit-backdrop-filter: blur(16px) saturate(125%);
+  }
+
+  html[data-app-ui="cyber"] .panel,
+  html[data-app-ui="cyber"] .stat-card,
+  html[data-app-ui="cyber"] .day-card,
+  html[data-app-ui="cyber"] .exercise-card {
+    border-radius: 5px !important;
+  }
+
+  html[data-app-ui="luxury"] .panel,
+  html[data-app-ui="luxury"] .stat-card,
+  html[data-app-ui="luxury"] .day-card {
+    box-shadow: 0 8px 24px rgba(0,0,0,.20);
+  }
+
+  html[data-app-ui="gradient"] .btn-primary {
+    background: linear-gradient(110deg, var(--ui-accent), var(--ui-accent2)) !important;
+  }
+
+  html[data-app-ui="gradient"] .mini-progress span,
+  html[data-app-ui="gradient"] .progress-track span {
+    background: linear-gradient(90deg, var(--ui-accent), var(--ui-accent2)) !important;
+  }
+
+  html[data-app-ui="mono"] .btn-primary {
+    background: #666666 !important;
+    border-color: #888888 !important;
+  }
+
+  html[data-app-ui="mono"] .nav-link.active,
+  html[data-app-ui="mono"] .nav-link:hover {
+    background: #303030 !important;
+    color: #ffffff !important;
+    box-shadow: inset 3px 0 0 #ffffff !important;
+  }
+
+  html[data-app-ui="mono"] .eyebrow,
+  html[data-app-ui="mono"] .text-btn,
+  html[data-app-ui="mono"] .icon-btn,
+  html[data-app-ui="mono"] .timer-status {
+    color: var(--text) !important;
+  }
+
+  html[data-app-ui="mono"] .mini-progress span,
+  html[data-app-ui="mono"] .progress-track span {
+    background: #bdbdbd !important;
+  }
+
+  @media(max-width:650px) {
+    html[data-app-ui] .sidebar {
+      background: var(--ui-sidebar) !important;
+    }
+
+    html[data-app-ui] .topbar {
+      background: var(--ui-topbar) !important;
+    }
+  }
+
+
+  /* REPQORA DYNAMIC THEME COMPLETION */
+
+  html[data-app-ui] .library-muscle,
+  html[data-app-ui] .library-item strong,
+  html[data-app-ui] .exercise-title strong,
+  html[data-app-ui] .exercise-name {
+    color: var(--ui-accent) !important;
+  }
+
+  html[data-app-ui] .workout-timer-panel #workout-elapsed {
+    color: var(--ui-accent) !important;
+  }
+
+  html[data-app-ui] .timer-status {
+    color: var(--ui-accent) !important;
+  }
+
+  html[data-app-ui] .achievement-card.unlocked span,
+  html[data-app-ui] .achievement-card.unlocked .achievement-icon {
+    color: var(--ui-accent) !important;
+  }
+
+  html[data-app-ui] .achievement-card.unlocked {
+    border-color: var(--ui-accent-border) !important;
+  }
+
+  html[data-app-ui] .stat-card i,
+  html[data-app-ui] .stat-card span,
+  html[data-app-ui] .app-credit,
+  html[data-app-ui] .repqora-credit {
+    color: var(--ui-accent) !important;
+  }
+
+  html[data-app-ui] .library-item:hover .library-muscle,
+  html[data-app-ui] .library-item:hover strong {
+    color: var(--ui-accent2) !important;
+  }
+
+  html[data-app-ui="soft-beige"],
+  html[data-app-ui="rose"],
+  html[data-app-ui="ice"] {
+    color-scheme: light;
+  }
+
+  html[data-app-ui="soft-beige"] .sidebar,
+  html[data-app-ui="rose"] .sidebar,
+  html[data-app-ui="ice"] .sidebar,
+  html[data-app-ui="soft-beige"] .topbar,
+  html[data-app-ui="rose"] .topbar,
+  html[data-app-ui="ice"] .topbar {
+    background: var(--ui-sidebar) !important;
+  }
+
+
+  /* EXERCISE LIBRARY - KEEP EXERCISE NAMES WHITE */
+
+  html[data-app-ui] .library-item strong,
+  html[data-app-ui] .library-item strong:hover {
+    color: #ffffff !important;
+  }
+
+  html[data-app-ui] .library-item .library-muscle {
+    color: var(--ui-accent) !important;
+  }
+
+  /* REPQORA PREMIUM SEARCHABLE PICKERS */
+
+  html[data-app-ui] .repqora-picker {
+    position: relative;
+    width: 100%;
+    margin: 8px 0 20px;
+    z-index: 20;
+  }
+
+  html[data-app-ui] .repqora-picker.open {
+    z-index: 100;
+  }
+
+  html[data-app-ui] .repqora-picker-trigger {
+    width: 100%;
+    min-height: 54px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 0 16px;
+    color: var(--text) !important;
+    background: var(--panel2) !important;
+    border: 1px solid var(--line) !important;
+    border-radius: 13px !important;
+    cursor: pointer;
+    text-align: left;
+    transition: border-color .2s, box-shadow .2s, transform .2s;
+  }
+
+  html[data-app-ui] .repqora-picker-trigger:hover,
+  html[data-app-ui] .repqora-picker.open .repqora-picker-trigger {
+    border-color: var(--ui-accent) !important;
+    box-shadow: 0 0 0 3px var(--ui-accent-soft);
+  }
+
+  html[data-app-ui] .repqora-picker-current {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    min-width: 0;
+  }
+
+  html[data-app-ui] .repqora-picker-selected {
+    font-weight: 650;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  html[data-app-ui] .repqora-picker-swatch {
+    width: 17px;
+    height: 17px;
+    flex: 0 0 17px;
+    border-radius: 6px;
+    background: var(--picker-color);
+    border: 1px solid rgba(255,255,255,.25);
+    box-shadow: 0 0 12px color-mix(in srgb, var(--picker-color), transparent 65%);
+  }
+
+  html[data-app-ui] .repqora-picker-chevron {
+    color: var(--muted);
+    font-size: 20px;
+    transition: transform .2s;
+  }
+
+  html[data-app-ui] .repqora-picker.open .repqora-picker-chevron {
+    transform: rotate(180deg);
+  }
+
+  html[data-app-ui] .repqora-picker-menu {
+    position: absolute;
+    top: calc(100% + 9px);
+    left: 0;
+    right: 0;
+    max-height: 340px;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+    padding: 9px;
+    background: var(--panel) !important;
+    border: 1px solid var(--ui-accent-border) !important;
+    border-radius: 15px;
+    box-shadow: 0 18px 50px rgba(0,0,0,.38);
+    animation: repqoraPickerIn .16s ease-out;
+  }
+
+  html[data-app-ui] .repqora-picker-menu[hidden] {
+    display: none !important;
+  }
+
+  @keyframes repqoraPickerIn {
+    from { opacity: 0; transform: translateY(-6px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  html[data-app-ui] .repqora-picker-search-wrap {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 0 12px;
+    min-height: 43px;
+    background: var(--panel2);
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    color: var(--muted);
+    margin-bottom: 8px;
+  }
+
+  html[data-app-ui] .repqora-picker-search {
+    width: 100%;
+    min-width: 0;
+    border: 0 !important;
+    outline: 0 !important;
+    box-shadow: none !important;
+    background: transparent !important;
+    color: var(--text) !important;
+    font: inherit;
+  }
+
+  html[data-app-ui] .repqora-picker-options {
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
+
+  html[data-app-ui] .repqora-picker-option {
+    width: 100%;
+    min-height: 43px;
+    display: flex;
+    align-items: center;
+    gap: 11px;
+    padding: 8px 11px;
+    border: 0 !important;
+    border-radius: 9px;
+    background: transparent !important;
+    color: var(--text) !important;
+    text-align: left;
+    cursor: pointer;
+    transition: background .15s, color .15s;
+  }
+
+  html[data-app-ui] .repqora-picker-option:hover {
+    background: var(--ui-accent-soft) !important;
+  }
+
+  html[data-app-ui] .repqora-picker-option.selected {
+    background: var(--ui-accent-soft) !important;
+    color: var(--ui-accent) !important;
+    font-weight: 700;
+  }
+
+  html[data-app-ui] .repqora-picker-check {
+    margin-left: auto;
+    color: var(--ui-accent);
+    font-weight: 800;
+  }
+
+  html[data-app-ui] .repqora-picker-option[hidden] {
+    display: none !important;
+  }
+
+
+  /* GLASS UI - DROPDOWN ALWAYS ABOVE OTHER PANELS */
+
+  html[data-app-ui="glass"] .settings-grid {
+    overflow: visible !important;
+    isolation: auto !important;
+  }
+
+  html[data-app-ui="glass"] .settings-panel {
+    overflow: visible !important;
+    position: relative !important;
+  }
+
+  html[data-app-ui="glass"] .settings-panel:has(.repqora-picker.open) {
+    z-index: 9999 !important;
+  }
+
+  html[data-app-ui="glass"] .repqora-picker {
+    position: relative !important;
+    z-index: 10000 !important;
+  }
+
+  html[data-app-ui="glass"] .repqora-picker.open {
+    z-index: 100000 !important;
+  }
+
+  html[data-app-ui="glass"] .repqora-picker-menu {
+    position: absolute !important;
+    z-index: 100001 !important;
+    isolation: isolate !important;
+    overflow: hidden !important;
+    background: var(--panel) !important;
+    backdrop-filter: blur(22px) saturate(150%) !important;
+    -webkit-backdrop-filter: blur(22px) saturate(150%) !important;
+    border: 1px solid var(--ui-accent-border) !important;
+    box-shadow: 0 22px 65px rgba(0,0,0,.55) !important;
+  }
+
+  html[data-app-ui="glass"] .repqora-picker-options {
+    position: relative !important;
+    z-index: 1 !important;
+    overflow-y: auto !important;
+  }
+
+  /* END REPQORA DYNAMIC THEME COMPLETION */
+  /* END REPQORA COMPLETE APP UI SYSTEM V2 */
+
+</style>
   <div class="app-shell">
     <aside class="sidebar">
       <div class="brand">REPQORA<span>.</span><small>WORKOUT TRACKER & PLANNER</small></div>
@@ -1418,6 +2630,18 @@ function shell() {
 }
 
 function navigate(pageName) {
+    if (
+    state.selectedPage === "planner" &&
+    pageName !== "planner" &&
+    repqoraPlannerDraft &&
+    repqoraPlannerDirty &&
+    !repqoraPlannerPromptOpen
+  ) {
+    repqoraPlannerShowExitPrompt(pageName);
+    return;
+  }
+clearInterval(repqoraWorkoutTimerInterval);
+  repqoraWorkoutTimerInterval = null;
   if (!pages[pageName]) pageName = "dashboard";
   state.selectedPage = pageName;
   save();
@@ -1425,6 +2649,7 @@ function navigate(pageName) {
   document.getElementById("top-label").textContent = "REPQORA / " + pages[pageName][0].toUpperCase();
   try {
     document.getElementById("page-content").innerHTML = pages[pageName][2]();
+    if (pageName === "active") startRepqoraWorkoutTicker();
 
 
   } catch (error) {
@@ -1496,24 +2721,11 @@ function showExercise(name) {
   };
 
   const youtube = exercise.youtube;
-  const videoHTML = youtube?.videoId
-    ? `<div class="exercise-video">
-         <iframe
-           src="https://www.youtube-nocookie.com/embed/${encodeURIComponent(youtube.videoId)}"
-           title="${escapeHTML(youtube.title || name + " demonstration")}"
-           loading="lazy"
-           allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
-           allowfullscreen>
-         </iframe>
-       </div>
-       <p><a target="_blank" rel="noopener noreferrer"
-         href="${escapeHTML(youtube.url || "https://www.youtube.com/watch?v=" + youtube.videoId)}">
-         Watch on YouTube → →
-       </a></p>`
-    : `<a class="btn btn-primary" target="_blank" rel="noopener noreferrer"
-         href="https://www.youtube.com/results?search_query=${encodeURIComponent(name + " exercise tutorial")}"
-       >Find demonstration on YouTube → →</a>`;
-
+  const videoHTML = `
+    <a class="btn btn-primary" target="_blank" rel="noopener noreferrer"
+       href="https://www.youtube.com/results?search_query=${encodeURIComponent(name + " exercise tutorial")}">
+      Find demonstration on YouTube →
+    </a>`;
   const instructions = guide?.execution?.length
     ? guide.execution
     : exercise.instructions || [];
@@ -1730,14 +2942,439 @@ function openRepqoraSearch() {
   render();
   input.focus();
 }
+function repqoraExportPreferences() {
+  const p = getPreferences();
+  return {
+    theme: p.theme,
+    language: p.language,
+    font: p.font,
+    units: p.units,
+    density: p.density,
+    motion: p.motion
+  };
+}
+
+function repqoraCleanProgram(days) {
+  return days.map((day, i) => ({
+    id: "shared-day-" + (i + 1),
+    name: String(day.name || "Training Day " + (i + 1)),
+    description: String(day.description || ""),
+    restSeconds: Number(day.restSeconds) || 0,
+    exercises: (Array.isArray(day.exercises) ? day.exercises : []).map((exercise, j) => ({
+      id: "shared-ex-" + i + "-" + j,
+      name: String(exercise.name || ""),
+      sets: (Array.isArray(exercise.sets) ? exercise.sets : []).map(set => ({
+        reps: Number(set.reps) || 0
+      }))
+    }))
+  }));
+}
+
+function repqoraOpenExportPicker() {
+  const root = document.getElementById("modal-root");
+  if (!root) return notify("Could not open export options.");
+
+  const categories = [
+    { id: "programs", title: "Workout Programs", description: "Training days, exercise names, sets and reps.", icon: "💪", recommended: true },
+    { id: "history", title: "Workout History", description: "Completed workouts and recorded progress.", icon: "📊" },
+    { id: "customExercises", title: "Custom Exercises", description: "Exercises you added to your library.", icon: "🏋️" },
+    { id: "preferences", title: "Personal Preferences", description: "Theme, language, units and appearance.", icon: "⚙️" }
+  ];
+
+  root.innerHTML = `
+    <div class="modal-backdrop">
+      <div class="modal panel" style="width:min(620px,94vw);max-height:88vh;overflow-y:auto;padding:26px;border:1px solid rgba(168,85,247,.28);background:linear-gradient(145deg,#171020,#100b18);box-shadow:0 24px 80px rgba(0,0,0,.55);border-radius:22px;">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:22px;">
+          <div>
+            <span class="eyebrow" style="color:#c084fc;">REPQORA / DATA MANAGEMENT</span>
+            <h2 style="font-size:27px;margin:8px 0 5px;">Export your data</h2>
+            <p class="muted" style="margin:0;">Choose exactly what goes into your backup.</p>
+          </div>
+          <button type="button" class="modal-close" data-action="close-modal">×</button>
+        </div>
+
+        <div style="padding:15px 17px;border:1px solid rgba(168,85,247,.3);background:rgba(168,85,247,.09);border-radius:14px;margin-bottom:18px;">
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;">
+            <div>
+              <strong style="display:block;">Select All</strong>
+              <span class="muted" style="font-size:12px;">Include every available category</span>
+            </div>
+            <input id="export-select-all" type="checkbox" checked style="width:19px;height:19px;accent-color:#a855f7;cursor:pointer;">
+          </div>
+        </div>
+
+        <div style="display:grid;gap:11px;">
+          ${categories.map(item => `
+            <label style="display:flex;align-items:center;gap:14px;padding:16px;border:1px solid rgba(255,255,255,.09);background:rgba(255,255,255,.035);border-radius:15px;cursor:pointer;transition:border-color .2s,background .2s;">
+              <span style="font-size:25px;width:35px;text-align:center;">${item.icon}</span>
+              <span style="flex:1;min-width:0;">
+                <strong style="display:block;font-size:14px;">${item.title}</strong>
+                <span style="display:block;font-size:12px;color:#a89bb8;margin-top:4px;">${item.description}</span>
+                ${item.recommended ? '<span style="display:inline-block;margin-top:7px;padding:3px 8px;border-radius:20px;background:rgba(168,85,247,.15);color:#c084fc;font-size:10px;font-weight:700;">PROGRAM SHARING</span>' : ""}
+              </span>
+              <input type="checkbox" data-export-category="${item.id}" ${item.recommended ? "checked" : ""} style="width:19px;height:19px;accent-color:#a855f7;cursor:pointer;flex-shrink:0;">
+            </label>
+          `).join("")}
+        </div>
+
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-top:19px;padding:13px 0;border-top:1px solid rgba(255,255,255,.09);">
+          <span id="export-selected-count" style="font-size:12px;color:#c4b5d2;">1 of ${categories.length} categories selected</span>
+          <span style="font-size:11px;color:#8f829c;">JSON BACKUP</span>
+        </div>
+
+        <div style="display:flex;gap:10px;margin-top:8px;">
+          <button type="button" class="btn btn-quiet" data-action="close-modal" style="flex:1;">Cancel</button>
+          <button type="button" class="btn btn-primary" id="confirm-selective-export" style="flex:1;">Export Selected →</button>
+        </div>
+      </div>
+    </div>`;
+
+  const checkboxes = [...root.querySelectorAll("[data-export-category]")];
+  const selectAll = root.querySelector("#export-select-all");
+  const count = root.querySelector("#export-selected-count");
+
+  function updateExportSelection() {
+    const selectedCount = checkboxes.filter(input => input.checked).length;
+    selectAll.checked = selectedCount === checkboxes.length;
+    selectAll.indeterminate = selectedCount > 0 && selectedCount < checkboxes.length;
+    count.textContent = `${selectedCount} of ${checkboxes.length} categories selected`;
+  }
+
+  selectAll.addEventListener("change", () => {
+    checkboxes.forEach(input => input.checked = selectAll.checked);
+    updateExportSelection();
+  });
+
+  checkboxes.forEach(input => input.addEventListener("change", updateExportSelection));
+
+  root.querySelectorAll('[data-action="close-modal"]').forEach(button => {
+    button.addEventListener("click", () => root.innerHTML = "");
+  });
+
+  root.querySelector("#confirm-selective-export").addEventListener("click", () => {
+    const selected = checkboxes
+      .filter(input => input.checked)
+      .map(input => input.dataset.exportCategory);
+
+    if (!selected.length) return notify("Choose at least one category.");
+
+    const backup = {
+      format: "REPQORA_SELECTIVE_BACKUP",
+      version: 1,
+      exportedAt: new Date().toISOString(),
+      categories: {}
+    };
+
+    if (selected.includes("programs")) {
+      backup.categories.programs = repqoraCleanProgram(state.days || []);
+    }
+    if (selected.includes("history")) {
+      backup.categories.history = state.history || [];
+    }
+    if (selected.includes("customExercises")) {
+      backup.categories.customExercises = (state.customExercises || []).map(ex => ({
+        name: String(ex.name || ""),
+        muscle: String(ex.muscle || "")
+      }));
+    }
+    if (selected.includes("preferences")) {
+      backup.categories.preferences = repqoraExportPreferences();
+    }
+
+    const blob = new Blob([JSON.stringify(backup, null, 2)], { type: "application/json" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = "repqora-selected-backup.json";
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+
+    root.innerHTML = "";
+    notify("Selected data exported.");
+  });
+
+  updateExportSelection();
+}
+
+function repqoraOpenImportPicker(imported) {
+  const root = document.getElementById("modal-root");
+  if (!root) return notify("Could not open import options.");
+
+  const categories = imported.categories || {};
+  const available = Object.keys(categories).filter(key =>
+    ["programs", "history", "customExercises", "preferences"].includes(key)
+  );
+
+  if (!available.length) return notify("No supported data found in this backup.");
+
+  const labels = {
+    programs: "Workout Programs",
+    history: "Workout History",
+    customExercises: "Custom Exercises",
+    preferences: "Personal Preferences"
+  };
+
+  root.innerHTML = `
+    <div class="modal-backdrop">
+      <div class="modal panel">
+        <button class="modal-close" data-action="close-modal">×</button>
+        <span class="eyebrow">DATA MANAGEMENT</span>
+        <h2>Choose what to import</h2>
+        <p class="muted">Unselected categories will remain unchanged.</p>
+        ${available.map(key => `
+          <label class="setting-row">
+            <input type="checkbox" data-import-category="${key}" checked>
+            ${labels[key]}
+          </label>
+        `).join("")}
+        <div class="modal-actions">
+          <button class="btn btn-quiet" data-action="close-modal">Cancel</button>
+          <button class="btn btn-primary" id="confirm-selective-import">Import selected</button>
+        </div>
+      </div>
+    </div>`;
+
+  root.querySelectorAll('[data-action="close-modal"]').forEach(button => {
+    button.addEventListener("click", () => root.innerHTML = "");
+  });
+
+  root.querySelector("#confirm-selective-import").addEventListener("click", () => {
+    const selected = [...root.querySelectorAll("[data-import-category]:checked")]
+      .map(input => input.dataset.importCategory);
+
+    if (!selected.length) return notify("Choose at least one category.");
+
+    try {
+      if (selected.includes("programs")) {
+        if (!Array.isArray(categories.programs)) throw new Error("Invalid programs");
+
+        state.days = categories.programs.map((day, i) => ({
+          id: "day-" + (i + 1),
+          name: String(day.name || "Training Day " + (i + 1)),
+          description: String(day.description || ""),
+          restSeconds: Number(day.restSeconds) || 0,
+          exercises: (Array.isArray(day.exercises) ? day.exercises : []).map((ex, j) => ({
+            id: "ex-" + i + "-" + j,
+            name: String(ex.name || ""),
+            sets: (Array.isArray(ex.sets) ? ex.sets : []).map(set => ({
+              reps: Number(set.reps) || 0,
+              weight: "",
+              done: false
+            })),
+            status: "pending"
+          })),
+          status: "pending",
+          notes: ""
+        }));
+
+        state.activeDay = 0;
+      }
+
+      if (selected.includes("history")) {
+        if (!Array.isArray(categories.history)) throw new Error("Invalid history");
+        state.history = categories.history;
+      }
+
+      if (selected.includes("customExercises")) {
+        if (!Array.isArray(categories.customExercises)) throw new Error("Invalid exercises");
+        state.customExercises = categories.customExercises;
+      }
+
+      if (selected.includes("preferences")) {
+        const p = categories.preferences;
+        if (!p || typeof p !== "object" || Array.isArray(p)) {
+          throw new Error("Invalid preferences");
+        }
+        savePreferences({
+          ...getPreferences(),
+          theme: p.theme || getPreferences().theme,
+          language: p.language || getPreferences().language,
+          font: p.font || getPreferences().font,
+          units: p.units || getPreferences().units,
+          density: p.density || getPreferences().density,
+          motion: p.motion || getPreferences().motion
+        });
+      }
+
+      save();
+      root.innerHTML = "";
+      navigate("dashboard");
+      notify("Selected data imported.");
+    } catch (error) {
+      console.error("REPQORA import error:", error);
+      notify("Could not import the selected data.");
+    }
+  });
+}
 function handleClick(event) {
+
+  const clickedPicker = event.target.closest(".repqora-picker");
+  document.querySelectorAll(".repqora-picker.open").forEach(p => {
+    if (p !== clickedPicker) {
+      p.classList.remove("open");
+      p.querySelector("[data-picker-toggle]")?.setAttribute("aria-expanded", "false");
+      const menu = p.querySelector(".repqora-picker-menu");
+      if (menu) menu.hidden = true;
+    }
+  });
+
+  const pickerToggle = event.target.closest("[data-picker-toggle]");
+  if (pickerToggle) {
+    const picker = pickerToggle.closest(".repqora-picker");
+    const menu = picker.querySelector(".repqora-picker-menu");
+    const opening = !picker.classList.contains("open");
+    picker.classList.toggle("open", opening);
+    pickerToggle.setAttribute("aria-expanded", String(opening));
+    menu.hidden = !opening;
+    if (opening) picker.querySelector("[data-picker-search]")?.focus();
+    return;
+  }
+
+  const pickerOption = event.target.closest("[data-picker-option]");
+  if (pickerOption) {
+    const type = pickerOption.dataset.pickerOption;
+    const id = type === "theme" ? "repqora-theme" : "repqora-app-ui";
+    const hiddenInput = document.getElementById(id);
+    if (!hiddenInput) return;
+
+    hiddenInput.value = pickerOption.dataset.label;
+    hiddenInput.dispatchEvent(new Event("change", { bubbles: true }));
+    navigate("settings");
+    return;
+  }
+
 
 
   const actionEl = event.target.closest("[data-action]");
   if (!actionEl) return;
   const action = actionEl.dataset.action;
 
-  if (action === "workouts") {
+    if (action.startsWith("planner-")) {
+    const draft = repqoraPlannerDraft;
+    if (!draft && action !== "planner-exit-discard") return;
+
+    const dayIndex = Number(actionEl.dataset.day);
+    const exerciseIndex = Number(actionEl.dataset.ex);
+
+    if (action === "planner-save") {
+      repqoraPlannerSave();
+      navigate("planner");
+      return;
+    }
+
+    if (action === "planner-discard") {
+      repqoraPlannerDiscard();
+      navigate("planner");
+      return;
+    }
+
+    if (action === "planner-exit-stay") {
+      repqoraPlannerPromptOpen = false;
+      repqoraPlannerPendingPage = null;
+      document.getElementById("modal-root").innerHTML = "";
+      return;
+    }
+
+    if (action === "planner-exit-save" || action === "planner-exit-discard") {
+      const target = repqoraPlannerPendingPage || "dashboard";
+      if (action === "planner-exit-save") repqoraPlannerSave();
+      else repqoraPlannerDiscard();
+
+      repqoraPlannerPromptOpen = false;
+      repqoraPlannerPendingPage = null;
+      document.getElementById("modal-root").innerHTML = "";
+      navigate(target);
+      return;
+    }
+
+    if (action === "planner-move-day-up") {
+      repqoraPlannerMoveDay(dayIndex, -1);
+      return;
+    }
+
+    if (action === "planner-move-day-down") {
+      repqoraPlannerMoveDay(dayIndex, 1);
+      return;
+    }
+
+    if (action === "planner-add-day") {
+      draft.days.push({
+        id: "day-" + Date.now() + "-" + Math.random().toString(36).slice(2, 7),
+        name: "New Training Day",
+        description: "",
+        restSeconds: 60,
+        exercises: [],
+        status: "pending",
+        notes: ""
+      });
+      repqoraPlannerChanged();
+      navigate("planner");
+      return;
+    }
+
+    if (action === "planner-duplicate-day") {
+      const original = draft.days[dayIndex];
+      if (!original) return;
+      const copy = JSON.parse(JSON.stringify(original));
+      copy.id = "day-" + Date.now() + "-" + Math.random().toString(36).slice(2, 7);
+      copy.name = original.name + " Copy";
+      copy.status = "pending";
+      copy.notes = "";
+      copy.exercises.forEach(exercise => {
+        exercise.id = "exercise-" + Date.now() + "-" + Math.random().toString(36).slice(2, 7);
+        exercise.status = "pending";
+        exercise.sets = exercise.sets.map(set => ({ ...set, done: false }));
+      });
+      draft.days.splice(dayIndex + 1, 0, copy);
+      repqoraPlannerChanged();
+      navigate("planner");
+      return;
+    }
+
+    if (action === "planner-delete-day") {
+      if (draft.days.length <= 1) return notify("Keep at least one training day.");
+      const removed = draft.days.splice(dayIndex, 1)[0];
+      Object.keys(draft.schedule).forEach(key => {
+        if (draft.schedule[key] === removed.id) draft.schedule[key] = "Rest";
+      });
+      repqoraPlannerChanged();
+      navigate("planner");
+      return;
+    }
+
+    if (action === "planner-add-exercise") {
+      const name = window.prompt("Enter the exercise name:");
+      if (!name || !name.trim()) return;
+      if (!draft.days[dayIndex]) return;
+      draft.days[dayIndex].exercises.push({
+        id: "exercise-" + Date.now(),
+        name: name.trim(),
+        status: "pending",
+        sets: [12, 10, 8, 6].map(reps => ({ reps, weight: "", done: false }))
+      });
+      repqoraPlannerChanged();
+      navigate("planner");
+      return;
+    }
+
+    if (action === "planner-exercise-up") {
+      repqoraPlannerMoveExercise(dayIndex, exerciseIndex, -1);
+      return;
+    }
+
+    if (action === "planner-exercise-down") {
+      repqoraPlannerMoveExercise(dayIndex, exerciseIndex, 1);
+      return;
+    }
+
+    if (action === "planner-exercise-delete") {
+      draft.days[dayIndex]?.exercises.splice(exerciseIndex, 1);
+      repqoraPlannerChanged();
+      navigate("planner");
+      return;
+    }
+  }
+if (action === "workouts") {
     navigate("workouts");
     return;
   }
@@ -1941,30 +3578,121 @@ function handleClick(event) {
     renderResults();
     search.focus();
     return;
-  }  if (action === "rename-training-day") {
-    const index = Number(actionEl.dataset.day);
+  }
+  if (action === "edit-training-day") {
+    const index = actionEl.dataset.day === undefined ? Number(state.activeDay) : Number(actionEl.dataset.day);
     const targetDay = state.days[index];
     if (!targetDay) return notify("Training day not found.");
 
-    const updatedName = window.prompt("Enter a new name for this training day:", targetDay.name);
-    if (updatedName === null) return;
+    const modalRoot = document.getElementById("modal-root");
+    const currentRest = targetDay.restSeconds ?? 60;
 
-    const name = updatedName.trim();
-    if (!name) return notify("The training day name cannot be empty.");
+    modalRoot.innerHTML = `
+      <div class="modal-backdrop" data-action="close-modal">
+        <div class="modal exercise-detail-modal" role="dialog"
+             aria-modal="true"
+             onclick="event.stopPropagation()"
+             style="max-width:480px;width:calc(100% - 32px);">
+          <button class="modal-close" data-action="close-modal">×</button>
 
-    if (state.days.some((item, i) =>
-      i !== index && item.name.toLowerCase() === name.toLowerCase()
-    )) {
-      return notify("A training day with this name already exists.");
+          <span class="eyebrow">WORKOUT BUILDER</span>
+          <h2 style="margin-top:12px;">Edit training day</h2>
+          <p>Customize the details of this training day.</p>
+
+          <label for="edit-day-name"
+                 style="display:block;margin:22px 0 8px;font-size:13px;">
+            DAY NAME *
+          </label>
+          <input id="edit-day-name" type="text" maxlength="40"
+                 required autocomplete="off"
+                 style="width:100%;padding:14px;border-radius:10px;"
+                 value="${escapeHTML(targetDay.name)}">
+
+          <label for="edit-day-description"
+                 style="display:block;margin:18px 0 8px;font-size:13px;">
+            DESCRIPTION <span style="opacity:.55;">(OPTIONAL)</span>
+          </label>
+          <textarea id="edit-day-description" rows="3"
+                    placeholder="Describe this training day..."
+                    style="width:100%;padding:14px;border-radius:10px;resize:vertical;">${escapeHTML(targetDay.description || "")}</textarea>
+
+          <label for="edit-day-rest"
+                 style="display:block;margin:18px 0 8px;font-size:13px;">
+            REST TIME IN SECONDS <span style="opacity:.55;">(OPTIONAL)</span>
+          </label>
+          <input id="edit-day-rest" type="number" min="0" max="600"
+                 placeholder="Default: 60"
+                 style="width:100%;padding:14px;border-radius:10px;"
+                 value="${targetDay.restSeconds ?? ""}">
+
+          <div style="display:flex;justify-content:flex-end;gap:10px;margin-top:22px;">
+            <button class="btn btn-quiet" data-action="close-modal">Cancel</button>
+            <button class="btn btn-primary" id="save-edit-day">Save Changes</button>
+          </div>
+        </div>
+      </div>`;
+
+    const nameInput = document.getElementById("edit-day-name");
+    const descriptionInput = document.getElementById("edit-day-description");
+    const restInput = document.getElementById("edit-day-rest");
+    const saveButton = document.getElementById("save-edit-day");
+
+    function saveDayChanges() {
+      const name = nameInput.value.trim();
+      const description = descriptionInput.value.trim();
+      const restText = restInput.value.trim();
+
+      if (!name) {
+        nameInput.focus();
+        nameInput.style.borderColor = "#ef4444";
+        return notify("The training day name is required.");
+      }
+
+      if (state.days.some((item, i) =>
+        i !== index && item.name.toLowerCase() === name.toLowerCase()
+      )) {
+        nameInput.focus();
+        return notify("A training day with this name already exists.");
+      }
+
+      let restSeconds = 60;
+
+      if (restText !== "") {
+        restSeconds = Number(restText);
+
+        if (!Number.isInteger(restSeconds) || restSeconds < 0 || restSeconds > 600) {
+          restInput.focus();
+          return notify("Rest time must be between 0 and 600 seconds.");
+        }
+      }
+
+      targetDay.name = name;
+      targetDay.description = description;
+      targetDay.restSeconds = restSeconds;
+
+      save();
+      modalRoot.innerHTML = "";
+      navigate("workouts");
+      notify("Training day updated.");
     }
 
-    targetDay.name = name;
-    save();
-    navigate("workouts");
-    notify("Training day renamed.");
+    saveButton.addEventListener("click", saveDayChanges);
+
+    modalRoot.querySelectorAll('[data-action="close-modal"]').forEach(closeButton => {
+      closeButton.addEventListener("click", event => {
+        event.preventDefault();
+        modalRoot.innerHTML = "";
+      });
+    });
+
+    nameInput.addEventListener("keydown", event => {
+      if (event.key === "Enter") saveDayChanges();
+    });
+
+    nameInput.focus();
+    nameInput.select();
     return;
   }
-
   if (action === "duplicate-training-day") {
     const index = Number(actionEl.dataset.day);
     const original = state.days[index];
@@ -2101,10 +3829,46 @@ function handleClick(event) {
     notify("Training day deleted.");
     return;
   }
-  if (action === "start-workout") {
-    state.workoutStarted = Date.now();
-    day.status = "in-progress";
-    save(); navigate("active"); notify("Workout started.");
+  if (action === "finish-timer-session") {
+    const elapsed = getRepqoraWorkoutElapsed();
+
+    if (elapsed <= 0) {
+      return notify("No workout time to save.");
+    }
+
+    clearInterval(repqoraWorkoutTimerInterval);
+    repqoraWorkoutTimerInterval = null;
+
+    state.manualGymTimeSeconds =
+      Math.max(0, Number(state.manualGymTimeSeconds) || 0) + elapsed;
+
+    state.workoutStarted = null;
+    state.workoutPausedAt = null;
+
+    save();
+    navigate("active");
+    notify(`Saved ${formatRepqoraWorkoutTime(elapsed)} to Total Gym Time.`);
+    return;
+  }
+
+  if (action === "toggle-workout-timer") {
+    const now = Date.now();
+    if (!Number.isFinite(state.workoutStarted)) {
+      state.workoutStarted = now;
+      state.workoutPausedAt = null;
+      day.status = "in-progress";
+      notify("Workout started.");
+    } else if (Number.isFinite(state.workoutPausedAt)) {
+      state.workoutStarted += now - state.workoutPausedAt;
+      state.workoutPausedAt = null;
+      notify("Workout resumed.");
+    } else {
+      state.workoutPausedAt = now;
+      notify("Workout paused.");
+    }
+    save();
+    navigate("active");
+    return;
   }
   if (action === "exercise-done") {
     day.exercises[exIndex].status = "completed";
@@ -2203,9 +3967,9 @@ function handleClick(event) {
   if (action === "finish-workout") {
     const finished = day.exercises.filter(e => e.status === "completed").length;
     showRepqoraConfirm(
-      "Finish workout?",
+      "Complete workout?",
       "Your completed workout will be saved to your training history.",
-      "Finish workout",
+      "Done",
       () => {
                 const completedAt = new Date();
         const completedAtMs = completedAt.getTime();
@@ -2216,9 +3980,7 @@ function handleClick(event) {
           date: completedAt.toLocaleString(),
           completedAt: completedAt.toISOString(),
           status: "completed",
-          durationSeconds: state.workoutStarted
-            ? Math.max(0, Math.floor((completedAtMs - state.workoutStarted) / 1000))
-            : 0,
+          durationSeconds: getRepqoraWorkoutElapsed(),
           exercises: finished,
           day: state.activeDay + 1,
           details: day.exercises.map(exercise => ({
@@ -2234,6 +3996,7 @@ function handleClick(event) {
         });
         day.status = "completed";
         state.workoutStarted = null;
+        state.workoutPausedAt = null;
         save();
         navigate("dashboard");
         notify("Workout saved to history.");
@@ -2261,18 +4024,74 @@ function handleClick(event) {
     save(); navigate("exercises"); notify("Exercise added.");
   }
   if (action === "export-data") {
-    const blob = new Blob([JSON.stringify(state, null, 2)], { type: "application/json" });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement("a"); a.href = url; a.download = "repqora-backup.json"; a.click();
-    URL.revokeObjectURL(url);
+    repqoraOpenExportPicker();
+    return;
   }
   if (action === "import-data") document.getElementById("import-file").click();
 }
 
 function handleInput(event) {
 
+  if (event.target.matches("[data-picker-search]")) {
+    const term = event.target.value.trim().toLowerCase();
+    const picker = event.target.closest(".repqora-picker");
+    picker?.querySelectorAll("[data-picker-option]").forEach(option => {
+      option.hidden = !option.dataset.search.includes(term);
+    });
+    return;
+  }
 
-  if (event.target.id === "exercise-search") {
+
+  if (event.target.matches("[data-pr-search]")) {
+    const term = event.target.value.trim().toLowerCase();
+    const container = document.getElementById("page-content");
+    const rows = container?.querySelectorAll("[data-pr-record]") || [];
+    let visible = 0;
+
+    rows.forEach(row => {
+      const name = row.querySelector("strong")?.textContent?.toLowerCase() || "";
+      const matches = !term || name.includes(term);
+
+      row.style.display = matches ? "" : "none";
+
+      if (matches) visible++;
+    });
+
+    const noMatch = container?.querySelector("[data-pr-no-match]");
+    if (noMatch) noMatch.hidden = visible > 0 || rows.length === 0;
+
+    const count = container?.querySelector("[data-pr-count]");
+    if (count) {
+      count.textContent = term
+        ? `${visible} matching exercises`
+        : `${rows.length} exercises with recorded records`;
+    }
+
+    return;
+  }
+
+
+    if (event.target.matches("[data-planner-day-name]")) {
+    const day = repqoraPlannerDraft?.days[Number(event.target.dataset.plannerDayName)];
+    if (day) { day.name = event.target.value; repqoraPlannerChanged(); }
+  }
+
+  if (event.target.matches("[data-planner-description]")) {
+    const day = repqoraPlannerDraft?.days[Number(event.target.dataset.plannerDescription)];
+    if (day) { day.description = event.target.value; repqoraPlannerChanged(); }
+  }
+
+  if (event.target.matches("[data-planner-rest]")) {
+    const day = repqoraPlannerDraft?.days[Number(event.target.dataset.plannerRest)];
+    if (day) {
+      const value = Number(event.target.value);
+      if (Number.isInteger(value) && value >= 0 && value <= 600) {
+        day.restSeconds = value;
+        repqoraPlannerChanged();
+      }
+    }
+  }
+if (event.target.id === "exercise-search") {
     const value = event.target.value;
     const muscle = document.getElementById("library-muscle")?.value || "All";
     const equipment = document.getElementById("library-equipment")?.value || "All";
@@ -2306,7 +4125,14 @@ function handleInput(event) {
 function handleChange(event) {
 
 
-  if (event.target.matches("[data-setdone]")) {
+    if (event.target.matches("[data-planner-schedule]")) {
+    const day = event.target.dataset.plannerSchedule;
+    if (repqoraPlannerDraft) {
+      repqoraPlannerDraft.schedule[day] = event.target.value;
+      repqoraPlannerChanged();
+    }
+  }
+if (event.target.matches("[data-setdone]")) {
     const e = state.days[state.activeDay].exercises[Number(event.target.dataset.setdone)];
     const set = e.sets[Number(event.target.dataset.set)];
     set.done = event.target.checked;
@@ -2338,13 +4164,57 @@ function handleChange(event) {
 
   if ([
     "repqora-theme",
+    "repqora-app-ui",
     "repqora-font",
     "repqora-units",
     "repqora-density",
     "repqora-motion"
   ].includes(event.target.id)) {
     const prefs = getPreferences();
-    if (event.target.id === "repqora-theme") prefs.theme = event.target.value;
+    if (event.target.id === "repqora-theme") {
+      const themeKeys = {
+        "Midnight Purple":"purple", "Ocean Blue":"blue", "Emerald":"green",
+        "Crimson":"red", "Sunset":"sunset", "Electric Cyan":"cyan",
+        "Neon Pink":"pink", "Royal Gold":"gold", "Tangerine":"orange",
+        "Turquoise":"teal", "Electric Violet":"violet", "Lime":"lime",
+        "Coral":"coral", "Ruby":"ruby", "Sapphire":"sapphire",
+        "Lavender":"lavender", "Copper":"copper", "Magenta":"magenta",
+        "Arctic Blue":"arctic", "Cherry":"cherry", "Fresh Mint":"mint",
+        "Deep Indigo":"indigo", "Lemon":"lemon", "Platinum":"platinum",
+        "Blood Orange":"blood", "Ice Fire":"icefire",
+        "Electric Blue":"electric", "Peach":"peach", "Jade":"jade",
+        "Amethyst":"amethyst"
+      };
+      const selectedTheme = themeKeys[event.target.value];
+      if (!selectedTheme) {
+        notify("Choose a Color Theme from the suggestions.");
+        event.target.value = ({purple:"Midnight Purple",blue:"Ocean Blue",green:"Emerald",red:"Crimson",sunset:"Sunset",cyan:"Electric Cyan",pink:"Neon Pink",gold:"Royal Gold",orange:"Tangerine",teal:"Turquoise",violet:"Electric Violet",lime:"Lime",coral:"Coral",ruby:"Ruby",sapphire:"Sapphire",lavender:"Lavender",copper:"Copper",magenta:"Magenta",arctic:"Arctic Blue",cherry:"Cherry",mint:"Fresh Mint",indigo:"Deep Indigo",lemon:"Lemon",platinum:"Platinum",blood:"Blood Orange",icefire:"Ice Fire",electric:"Electric Blue",peach:"Peach",jade:"Jade",amethyst:"Amethyst"})[prefs.theme] || "Midnight Purple";
+        return;
+      }
+      prefs.theme = selectedTheme;
+    }
+    if (event.target.id === "repqora-app-ui") {
+      const styleKeys = {
+        "Midnight Purple":"midnight", "Classic Dark":"dark",
+        "Classic White":"light", "Glass UI":"glass", "Cyber UI":"cyber",
+        "Luxury":"luxury", "Gradient Flow":"gradient", "Monochrome":"mono",
+        "Soft Beige":"soft-beige", "Deep Navy":"deep-navy",
+        "Forest":"forest", "Burgundy":"burgundy", "Slate":"slate",
+        "Rose":"rose", "Amber":"amber", "Ice":"ice",
+        "Obsidian":"obsidian", "AMOLED Black":"amoled", "Nordic":"nordic",
+        "Sakura":"sakura", "Aurora":"aurora", "Carbon Fiber":"carbon",
+        "Paper":"paper", "Retro":"retro", "Material Design":"material",
+        "Industrial":"industrial", "Holographic":"holographic",
+        "Soft Neumorphism":"neumorphism"
+      };
+      const selectedStyle = styleKeys[event.target.value];
+      if (!selectedStyle) {
+        notify("Choose an App UI Style from the suggestions.");
+        event.target.value = ({midnight:"Midnight Purple",dark:"Classic Dark",light:"Classic White",glass:"Glass UI",cyber:"Cyber UI",luxury:"Luxury",gradient:"Gradient Flow",mono:"Monochrome","soft-beige":"Soft Beige","deep-navy":"Deep Navy",forest:"Forest",burgundy:"Burgundy",slate:"Slate",rose:"Rose",amber:"Amber",ice:"Ice",obsidian:"Obsidian",amoled:"AMOLED Black",nordic:"Nordic",sakura:"Sakura",aurora:"Aurora",carbon:"Carbon Fiber",paper:"Paper",retro:"Retro",material:"Material Design",industrial:"Industrial",holographic:"Holographic",neumorphism:"Soft Neumorphism"})[prefs.appUi || "midnight"] || "Midnight Purple";
+        return;
+      }
+      prefs.appUi = selectedStyle;
+    }
     if (event.target.id === "repqora-font") prefs.font = event.target.value;
     if (event.target.id === "repqora-units") prefs.units = event.target.value;
     if (event.target.id === "repqora-density") prefs.density = event.target.value;
@@ -2359,6 +4229,11 @@ if (event.target.id === "import-file" && event.target.files[0]) {
       try {
         const imported = JSON.parse(reader.result);
 
+        if (imported.format === "REPQORA_SELECTIVE_BACKUP" && imported.categories) {
+          repqoraOpenImportPicker(imported);
+          return;
+        }
+
         if (!Array.isArray(imported.days) || !Array.isArray(imported.history)) {
           throw new Error("Invalid backup");
         }
@@ -2369,7 +4244,7 @@ if (event.target.id === "import-file" && event.target.files[0]) {
         state = imported;
         save();
         navigate("dashboard");
-        notify("Data imported.");
+        notify("Full backup imported.");
       } catch {
         notify("Invalid REPQORA backup file.");
       }
