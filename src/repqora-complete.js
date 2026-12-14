@@ -457,14 +457,14 @@ function renderActiveDay(index) {
     <div class="workout-toolbar panel">
       <div><span class="eyebrow">CURRENT SESSION</span><h2>${escapeHTML(day.name)}</h2>
       <p>${escapeHTML(day.description || "")}</p></div>
-      <div class="toolbar-actions">
-        ${button("Add exercise", "add-program-exercise", "btn-primary")}
-        ${button("Edit Day", "edit-training-day", "btn-quiet")}
-        ${button(workoutButtonLabel, "toggle-workout-timer", "btn-primary")}
-        ${button("Skip Day", "skip-day", "btn-quiet")}
-        ${button("Reset Day", "reset-day", "btn-quiet")}
-        ${button("Done", "finish-workout", "btn-success")}
-      </div>
+      <div class="toolbar-actions workout-day-actions">
+  ${button("Add Exercise", "add-program-exercise", "btn-primary day-action-add")}
+  ${button(workoutButtonLabel, "toggle-workout-timer", "btn-primary day-action-start")}
+  ${button("Edit Day", "edit-training-day", "btn-quiet day-action-edit")}
+  ${button("Skip Day", "skip-day", "btn-quiet day-action-skip")}
+  ${button("Reset Day", "reset-day", "btn-quiet day-action-reset")}
+  ${button("Done", "finish-workout", "btn-success day-action-done")}
+</div>
     </div>
     <div class="workout-timer-panel">
       <div><span class="eyebrow">WORKOUT DURATION</span>
@@ -3035,6 +3035,409 @@ html[data-device-mode="desktop"] .main-content {
   }
 }
 
+
+/* REPQORA — Unified Active Workout Action Buttons */
+html .workout-day-actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+html .workout-day-actions .btn {
+  min-height: 43px;
+  padding: 11px 17px;
+  border-radius: 12px !important;
+  font-size: 12px;
+  font-weight: 750;
+  letter-spacing: .15px;
+  line-height: 1.15;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  white-space: nowrap;
+  border: 1px solid transparent !important;
+  box-shadow: 0 5px 15px rgba(0,0,0,.16);
+  transition:
+    transform .18s ease,
+    background .18s ease,
+    border-color .18s ease,
+    box-shadow .18s ease,
+    filter .18s ease;
+}
+
+html .workout-day-actions .btn:hover {
+  transform: translateY(-2px);
+  filter: brightness(1.12);
+  box-shadow: 0 8px 22px rgba(0,0,0,.25);
+}
+
+html .workout-day-actions .btn:active {
+  transform: translateY(0) scale(.97);
+}
+
+html .workout-day-actions .day-action-add,
+html .workout-day-actions .day-action-start {
+  color: #fff !important;
+  background: linear-gradient(135deg,#8738d4 0%,#a855f7 55%,#c084fc 100%) !important;
+  border-color: #bd82f7 !important;
+  box-shadow: 0 5px 18px rgba(168,85,247,.25);
+}
+
+html .workout-day-actions .day-action-start {
+  background: linear-gradient(135deg,#7029c5 0%,#9333ea 50%,#b66af2 100%) !important;
+}
+
+html .workout-day-actions .day-action-edit,
+html .workout-day-actions .day-action-skip,
+html .workout-day-actions .day-action-reset {
+  color: #e9d9ff !important;
+  background: linear-gradient(135deg,#24172f 0%,#34203f 100%) !important;
+  border-color: #604276 !important;
+  box-shadow: inset 0 1px rgba(255,255,255,.045), 0 5px 15px rgba(0,0,0,.17);
+}
+
+html .workout-day-actions .day-action-done {
+  color: #eafff2 !important;
+  background: linear-gradient(135deg,#176b43 0%,#15945b 55%,#20ad70 100%) !important;
+  border-color: #39c98a !important;
+  box-shadow: 0 5px 18px rgba(32,173,112,.2);
+}
+
+html .workout-day-actions .day-action-add:hover,
+html .workout-day-actions .day-action-start:hover {
+  box-shadow: 0 8px 24px rgba(168,85,247,.34);
+}
+
+html .workout-day-actions .day-action-done:hover {
+  box-shadow: 0 8px 24px rgba(32,173,112,.3);
+}
+
+html .workout-day-actions .btn:focus-visible {
+  outline: 2px solid #d8b4fe;
+  outline-offset: 3px;
+}
+
+@media (min-width: 761px) {
+  html .workout-day-actions {
+    justify-content: flex-end;
+  }
+}
+
+@media (max-width: 760px) {
+  html .workout-day-actions {
+    display: grid !important;
+    grid-template-columns: repeat(2,minmax(0,1fr));
+    gap: 9px;
+    width: 100%;
+  }
+
+  html .workout-day-actions .btn {
+    width: 100%;
+    min-width: 0;
+    min-height: 46px;
+    padding: 11px 8px;
+    font-size: 11px;
+    white-space: normal;
+    text-align: center;
+  }
+}
+
+@media (max-width: 360px) {
+  html .workout-day-actions {
+    gap: 7px;
+  }
+
+  html .workout-day-actions .btn {
+    font-size: 10px;
+    padding: 10px 5px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html .workout-day-actions .btn {
+    transition: none;
+  }
+}
+
+
+/* REPQORA — FINAL THEME OVERRIDE FOR ACTIVE WORKOUT */
+html[data-app-ui] .workout-toolbar .toolbar-actions button.btn.day-action-add,
+html[data-app-ui] .workout-toolbar .toolbar-actions button.btn.day-action-start {
+  background: linear-gradient(135deg,#7834c9 0%,#a855f7 55%,#c084fc 100%) !important;
+  color: #ffffff !important;
+  border: 1px solid #c084fc !important;
+  box-shadow: 0 6px 20px rgba(168,85,247,.32) !important;
+}
+
+html[data-app-ui] .workout-toolbar .toolbar-actions button.btn.day-action-edit,
+html[data-app-ui] .workout-toolbar .toolbar-actions button.btn.day-action-skip,
+html[data-app-ui] .workout-toolbar .toolbar-actions button.btn.day-action-reset {
+  background: linear-gradient(135deg,#281936 0%,#432653 100%) !important;
+  color: #f0ddff !important;
+  border: 1px solid #80549c !important;
+  box-shadow: 0 5px 16px rgba(0,0,0,.2) !important;
+}
+
+html[data-app-ui] .workout-toolbar .toolbar-actions button.btn.day-action-done {
+  background: linear-gradient(135deg,#12623e 0%,#15945b 60%,#20ad70 100%) !important;
+  color: #f0fff7 !important;
+  border: 1px solid #45d49a !important;
+  box-shadow: 0 6px 20px rgba(32,173,112,.25) !important;
+}
+
+html[data-app-ui] .workout-toolbar .toolbar-actions button.btn {
+  min-height: 45px !important;
+  padding: 11px 17px !important;
+  border-radius: 12px !important;
+  font-weight: 750 !important;
+  opacity: 1 !important;
+}
+
+html[data-app-ui] .workout-toolbar .toolbar-actions button.btn:hover {
+  filter: brightness(1.15) !important;
+  transform: translateY(-2px);
+}
+
+/* REPQORA PRO — RESPONSIVE ACTIVE WORKOUT TOOLBAR */
+html .workout-toolbar {
+  display: grid !important;
+  grid-template-columns: minmax(0,1fr) !important;
+  gap: 20px !important;
+  padding: 22px !important;
+}
+
+html .workout-toolbar .workout-day-actions {
+  display: grid !important;
+  grid-template-columns: repeat(6,minmax(0,1fr)) !important;
+  align-items: stretch !important;
+  gap: 10px !important;
+  width: 100% !important;
+  margin: 0 !important;
+}
+
+html .workout-toolbar .workout-day-actions button.btn {
+  width: 100% !important;
+  min-width: 0 !important;
+  min-height: 48px !important;
+  padding: 10px 8px !important;
+  border-radius: 13px !important;
+  font-size: 12px !important;
+  font-weight: 750 !important;
+  letter-spacing: .1px !important;
+  line-height: 1.2 !important;
+  display: flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  white-space: normal !important;
+  text-align: center !important;
+  opacity: 1 !important;
+  transition: transform .18s ease,filter .18s ease,box-shadow .18s ease !important;
+}
+
+html .workout-toolbar .workout-day-actions .day-action-add,
+html .workout-toolbar .workout-day-actions .day-action-start {
+  background: linear-gradient(135deg,#7834c9,#a855f7 60%,#bd80f8) !important;
+  color: #fff !important;
+  border: 1px solid #c084fc !important;
+  box-shadow: 0 5px 16px rgba(168,85,247,.22) !important;
+}
+
+html .workout-toolbar .workout-day-actions .day-action-edit,
+html .workout-toolbar .workout-day-actions .day-action-skip,
+html .workout-toolbar .workout-day-actions .day-action-reset {
+  background: linear-gradient(135deg,#24172f,#392347) !important;
+  color: #eadbfa !important;
+  border: 1px solid #68477d !important;
+  box-shadow: 0 4px 12px rgba(0,0,0,.15) !important;
+}
+
+html .workout-toolbar .workout-day-actions .day-action-done {
+  background: linear-gradient(135deg,#12623e,#15945b 65%,#20ad70) !important;
+  color: #fff !important;
+  border: 1px solid #45d49a !important;
+  box-shadow: 0 5px 16px rgba(32,173,112,.2) !important;
+}
+
+html .workout-toolbar .workout-day-actions button.btn:hover {
+  transform: translateY(-2px) !important;
+  filter: brightness(1.12) !important;
+}
+
+html .workout-toolbar .workout-day-actions button.btn:active {
+  transform: scale(.97) !important;
+}
+
+html .workout-toolbar .workout-day-actions button.btn:focus-visible {
+  outline: 2px solid #d8b4fe !important;
+  outline-offset: 3px !important;
+}
+
+@media (max-width: 1050px) {
+  html .workout-toolbar .workout-day-actions {
+    grid-template-columns: repeat(3,minmax(0,1fr)) !important;
+  }
+}
+
+@media (max-width: 600px) {
+  html .workout-toolbar {
+    padding: 16px !important;
+    gap: 17px !important;
+  }
+
+  html .workout-toolbar .workout-day-actions {
+    grid-template-columns: repeat(2,minmax(0,1fr)) !important;
+    gap: 9px !important;
+  }
+
+  html .workout-toolbar .workout-day-actions button.btn {
+    min-height: 49px !important;
+    padding: 10px 6px !important;
+    font-size: 12px !important;
+    border-radius: 12px !important;
+  }
+}
+
+@media (max-width: 350px) {
+  html .workout-toolbar .workout-day-actions {
+    gap: 7px !important;
+  }
+
+  html .workout-toolbar .workout-day-actions button.btn {
+    font-size: 11px !important;
+    padding: 9px 4px !important;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html .workout-toolbar .workout-day-actions button.btn {
+    transition: none !important;
+  }
+}
+
+/* REPQORA FINAL SIX BUTTON DESIGN 2026 */
+html .workout-toolbar .workout-day-actions {
+    display: grid !important;
+    grid-template-columns: repeat(6, minmax(0, 1fr)) !important;
+    align-items: stretch !important;
+    gap: 11px !important;
+    width: 100% !important;
+    margin: 0 !important;
+}
+
+html .workout-toolbar .workout-day-actions button.btn {
+    width: 100% !important;
+    min-width: 0 !important;
+    min-height: 49px !important;
+    padding: 11px 8px !important;
+    border-radius: 13px !important;
+    font-size: 12px !important;
+    font-weight: 750 !important;
+    letter-spacing: .1px !important;
+    line-height: 1.2 !important;
+    display: flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    text-align: center !important;
+    white-space: normal !important;
+    opacity: 1 !important;
+    cursor: pointer !important;
+    transition: transform .18s ease, filter .18s ease, box-shadow .18s ease !important;
+}
+
+/* ADD EXERCISE */
+html .workout-toolbar .workout-day-actions .day-action-add {
+    background: linear-gradient(135deg,#7834c9,#a855f7 58%,#c084fc) !important;
+    color: #fff !important;
+    border: 1px solid #d0a1ff !important;
+    box-shadow: 0 5px 17px rgba(168,85,247,.28) !important;
+}
+
+/* START */
+html .workout-toolbar .workout-day-actions .day-action-start {
+    background: linear-gradient(135deg,#5521a5,#7938d1 58%,#9b5de5) !important;
+    color: #fff !important;
+    border: 1px solid #b78af0 !important;
+    box-shadow: 0 5px 17px rgba(121,56,209,.27) !important;
+}
+
+/* EDIT DAY */
+html .workout-toolbar .workout-day-actions .day-action-edit {
+    background: linear-gradient(135deg,#382044,#50305f) !important;
+    color: #f5eaff !important;
+    border: 1px solid #9163a8 !important;
+}
+
+/* SKIP DAY */
+html .workout-toolbar .workout-day-actions .day-action-skip {
+    background: linear-gradient(135deg,#302039,#49304f) !important;
+    color: #f0e2fa !important;
+    border: 1px solid #805d91 !important;
+}
+
+/* RESET DAY */
+html .workout-toolbar .workout-day-actions .day-action-reset {
+    background: linear-gradient(135deg,#29213d,#40345c) !important;
+    color: #e9e2ff !important;
+    border: 1px solid #7565a2 !important;
+}
+
+/* DONE */
+html .workout-toolbar .workout-day-actions .day-action-done {
+    background: linear-gradient(135deg,#12623e,#15945b 65%,#20ad70) !important;
+    color: #f0fff7 !important;
+    border: 1px solid #45d49a !important;
+    box-shadow: 0 5px 17px rgba(32,173,112,.22) !important;
+}
+
+html .workout-toolbar .workout-day-actions button.btn:hover {
+    filter: brightness(1.13) !important;
+    transform: translateY(-2px) !important;
+}
+
+html .workout-toolbar .workout-day-actions button.btn:active {
+    transform: scale(.97) !important;
+}
+
+html .workout-toolbar .workout-day-actions button.btn:focus-visible {
+    outline: 2px solid #d8b4fe !important;
+    outline-offset: 3px !important;
+}
+
+@media (max-width: 1050px) {
+    html .workout-toolbar .workout-day-actions {
+        grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+    }
+}
+
+@media (max-width: 600px) {
+    html .workout-toolbar .workout-day-actions {
+        grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+        gap: 9px !important;
+    }
+
+    html .workout-toolbar .workout-day-actions button.btn {
+        min-height: 49px !important;
+        padding: 10px 6px !important;
+        font-size: 12px !important;
+        border-radius: 12px !important;
+    }
+}
+
+@media (max-width: 350px) {
+    html .workout-toolbar .workout-day-actions button.btn {
+        font-size: 11px !important;
+        padding: 9px 4px !important;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    html .workout-toolbar .workout-day-actions button.btn {
+        transition: none !important;
+    }
+}
+/* END REPQORA FINAL SIX BUTTON DESIGN */
 </style>
   <div class="app-shell">
     <aside class="sidebar">
