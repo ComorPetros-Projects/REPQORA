@@ -819,9 +819,7 @@ function renderPlanner() {
               <div class="rp-planner-fields">
                 <input type="text" placeholder="Add a note or focus for this day..." value="${escapeHTML(day.description || "")}" data-planner-description="${index}">
                 <label style="display:grid;gap:5px;font-size:11px;opacity:.8">REST BETWEEN SETS
-                  <select data-planner-rest="${index}">
-                    ${[30,45,60,75,90,120,150,180,240,300].map(seconds => `<option value="${seconds}" ${Number(day.restSeconds ?? 60) === seconds ? "selected" : ""}>${seconds} seconds</option>`).join("")}
-                  </select>
+                  <input type="number" min="0" max="600" step="15" value="${Number(day.restSeconds ?? 60)}" data-planner-rest="${index}" aria-label="Rest seconds">
                 </label>
               </div>
 
