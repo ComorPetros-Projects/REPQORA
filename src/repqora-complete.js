@@ -851,99 +851,220 @@ function renderPlanner() {
     </div>
   `);
 }
+let repqoraAnalyticsPeriod = "all";
+
 function renderAnalytics() {
-  const history = [...state.history].reverse();
   const unit = getPreferences().units || "kg";
-
-  const completedSets = history.reduce((total, workout) => {
-    return total + (workout.details || []).reduce((count, exercise) => {
-      return count + (exercise.sets || []).filter(set => set.done).length;
-    }, 0);
-  }, 0);
-
+  const now = new Date();
+  const periodDays = repqoraAnalyticsPeriod === "all" ? null : Number(repqoraAnalyticsPeriod);
+  const cutoff = periodDays ? now.getTime() - periodDays * 86400000 : 0;
+  const parseDate = workout => {
+    const raw = workout.completedAt || workout.date || "";
+    const parsed = Date.parse(raw);
+    return Number.isFinite(parsed) ? parsed : 0;
+  };
+  const sessions = state.history.map((workout, index) => ({
+    workout, index, timestamp: parseDate(workout)
+  })).filter(item => !cutoff || (item.timestamp && item.timestamp >= cutoff))
+    .sort((a,b) => b.timestamp - a.timestamp);
+  const doneSetsFor = workout => (workout.details || []).reduce((sum, exercise) =>
+    sum + (exercise.sets || []).filter(set => set.done || set.completed).length, 0);
+  const detailsFor = workout => workout.details || [];
+  const volumeFor = workout => detailsFor(workout).reduce((sum, exercise) =>
+    sum + (exercise.sets || []).reduce((sets, set) => {
+      if (!(set.done || set.completed)) return sets;
+      const weight = Number(set.weight);
+      const reps = Number(set.reps);
+      return sets + (Number.isFinite(weight) && weight > 0 && Number.isFinite(reps) && reps > 0 ? weight * reps : 0);
+    }, 0), 0);
+  const totalSets = sessions.reduce((sum,item) => sum + doneSetsFor(item.workout), 0);
+  const totalVolume = sessions.reduce((sum,item) => sum + volumeFor(item.workout), 0);
+  const totalSeconds = sessions.reduce((sum,item) => sum + Math.max(0,Number(item.workout.durationSeconds)||0), 0)
+    + (repqoraAnalyticsPeriod === "all" ? Math.max(0,Number(state.manualGymTimeSeconds)||0) : 0);
+  const hours = Math.floor(totalSeconds / 3600);
+  const minutes = Math.floor((totalSeconds % 3600) / 60);
+  const avgMinutes = sessions.length ? Math.round(totalSeconds / sessions.length / 60) : 0;
+  const activeDates = new Set(sessions.filter(item => item.timestamp).map(item => {
+    const d = new Date(item.timestamp);
+    return d.getFullYear()+"-"+d.getMonth()+"-"+d.getDate();
+  }));
+  const exerciseNames = new Set();
+  const muscleSets = {};
+  const exerciseVolume = {};
   const records = {};
-
-  for (const workout of state.history) {
-    for (const exercise of workout.details || []) {
-      if (!exercise.name) continue;
-
-      for (const set of exercise.sets || []) {
+  sessions.forEach(item => {
+    detailsFor(item.workout).forEach(exercise => {
+      if (!exercise.name) return;
+      exerciseNames.add(exercise.name);
+      const muscle = muscleFor(exercise.name);
+      const completed = (exercise.sets || []).filter(set => set.done || set.completed);
+      muscleSets[muscle] = (muscleSets[muscle] || 0) + completed.length;
+      completed.forEach(set => {
         const weight = Number(set.weight);
-
-        if (!set.done || !Number.isFinite(weight) || weight <= 0) continue;
-
+        const reps = Number(set.reps) || 0;
+        if (!Number.isFinite(weight) || weight <= 0) return;
+        const volume = weight * reps;
+        exerciseVolume[exercise.name] = (exerciseVolume[exercise.name] || 0) + volume;
         if (!records[exercise.name] || weight > records[exercise.name].weight) {
           records[exercise.name] = {
-            name: exercise.name,
-            weight,
-            reps: Number(set.reps) || 0,
-            date: workout.date || workout.completedAt || ""
+            name: exercise.name, weight, reps,
+            date: item.workout.date || item.workout.completedAt || ""
           };
         }
-      }
-    }
-  }
-
-  const personalRecords = Object.values(records)
-    .sort((a, b) => b.weight - a.weight);
-
-  const totalGymSeconds = history.reduce((total, workout) => {
-    return total + Math.max(0, Number(workout.durationSeconds) || 0);
-  }, 0) + Math.max(0, Number(state.manualGymTimeSeconds) || 0);
-
-  const totalGymHours = Math.floor(totalGymSeconds / 3600);
-  const totalGymMinutes = Math.floor((totalGymSeconds % 3600) / 60);
-  const totalGymTime = totalGymHours + "h " + totalGymMinutes + "m";
-
-  return page("Analytics", "Your recorded training progress.", `
-    <div class="stats-grid">
-      ${stat("WORKOUTS", state.history.length)}
-      ${stat("SETS COMPLETED", completedSets)}
-      ${stat("PERSONAL RECORDS", personalRecords.length)}
-      ${stat("TOTAL GYM TIME", totalGymTime)}
-    </div>
-
-    <div class="panel">
-      <div class="section-head">
-        <div><h2>Personal Records</h2><p>Your highest recorded completed-set weights.</p></div>
-      </div>
-      ${personalRecords.length ? personalRecords.map(record => `
-        <div class="activity-row">
-          <div class="grow">
-            <strong>${escapeHTML(record.name)}</strong>
-            <small>${record.reps} reps · ${escapeHTML(record.date)}</small>
-          </div>
-          <b>${record.weight} ${escapeHTML(unit)}</b>
+      });
+    });
+  });
+  const prs = Object.values(records).sort((a,b) => b.weight-a.weight).slice(0,5);
+  const topExercises = Object.entries(exerciseVolume).sort((a,b) => b[1]-a[1]).slice(0,5);
+  const muscleRows = Object.entries(muscleSets).sort((a,b) => b[1]-a[1]);
+  const maxMuscle = Math.max(1,...muscleRows.map(item=>item[1]));
+  const maxExerciseVolume = Math.max(1,...topExercises.map(item=>item[1]));
+  const weekStart = date => {
+    const d = new Date(date.getFullYear(),date.getMonth(),date.getDate());
+    d.setDate(d.getDate() - ((d.getDay()+6)%7));
+    return d;
+  };
+  const firstWeek = weekStart(now);
+  firstWeek.setDate(firstWeek.getDate()-35);
+  const weeks = Array.from({length:6},(_,i)=>{
+    const start = new Date(firstWeek);
+    start.setDate(start.getDate()+i*7);
+    const end = new Date(start);
+    end.setDate(end.getDate()+7);
+    const items = sessions.filter(item=>item.timestamp>=start.getTime() && item.timestamp<end.getTime());
+    return {
+      label: start.toLocaleDateString(undefined,{day:"numeric",month:"short"}),
+      workouts: items.length,
+      volume: items.reduce((sum,item)=>sum+volumeFor(item.workout),0)
+    };
+  });
+  const maxWeekly = Math.max(1,...weeks.map(w=>w.volume));
+  const calendarDays = Array.from({length:28},(_,i)=>{
+    const d = new Date(now.getFullYear(),now.getMonth(),now.getDate());
+    d.setDate(d.getDate()-(27-i));
+    const key = d.getFullYear()+"-"+d.getMonth()+"-"+d.getDate();
+    const active = activeDates.has(key);
+    return '<span class="ra-day '+(active?'is-active':'')+'" title="'+d.toLocaleDateString()+(active?' · Training day':'')+'"></span>';
+  }).join("");
+  const rangeLabel = repqoraAnalyticsPeriod === "all" ? "All recorded time" : "Last "+repqoraAnalyticsPeriod+" days";
+  const statCard = (label,value,detail,icon) =>
+    '<article class="ra-stat"><span class="ra-stat-icon">'+icon+'</span><span class="ra-stat-label">'+label+'</span><strong>'+value+'</strong><small>'+detail+'</small></article>';
+  const safeNumber = value => Number(value).toLocaleString(undefined,{maximumFractionDigits:1});
+  const weeklyBars = weeks.map(week =>
+    '<div class="ra-week"><div class="ra-bar-track"><span style="height:'+Math.max(4,week.volume/maxWeekly*100)+'%"></span></div><b>'+week.workouts+'</b><small>'+week.label+'</small></div>'
+  ).join("");
+  const muscleMarkup = muscleRows.length ? muscleRows.map(([name,count]) =>
+    '<div class="ra-break-row"><div><strong>'+escapeHTML(name)+'</strong><small>'+count+' completed sets</small></div><div class="ra-progress"><span style="width:'+(count/maxMuscle*100)+'%"></span></div></div>'
+  ).join("") : '<div class="ra-empty">Complete and save workouts to see your training split.</div>';
+  const topMarkup = topExercises.length ? topExercises.map(([name,volume],index) =>
+    '<div class="ra-list-row"><span class="ra-rank">'+String(index+1).padStart(2,"0")+'</span><strong>'+escapeHTML(name)+'</strong><b>'+safeNumber(volume)+' <small>'+escapeHTML(unit)+'·reps</small></b></div>'
+  ).join("") : '<div class="ra-empty">Add completed sets with weights to track training volume.</div>';
+  const prMarkup = prs.length ? prs.map(record =>
+    '<div class="ra-list-row"><span class="ra-pr-icon">↗</span><strong>'+escapeHTML(record.name)+'<small>'+record.reps+' reps · '+escapeHTML(record.date)+'</small></strong><b>'+safeNumber(record.weight)+' '+escapeHTML(unit)+'</b></div>'
+  ).join("") : '<div class="ra-empty">Your best recorded lifts will appear here.</div>';
+  const historyMarkup = sessions.length ? sessions.slice(0,5).map(item => {
+    const workout = item.workout;
+    const exerciseCount = typeof workout.exercises === "number" ? workout.exercises : detailsFor(workout).length;
+    return '<div class="ra-session"><span class="ra-session-dot"></span><div><strong>'+escapeHTML(workout.name||"Workout")+'</strong><small>'+escapeHTML(workout.date||workout.completedAt||"Date unavailable")+'</small></div><b>'+exerciseCount+' exercises</b><small>'+doneSetsFor(workout)+' sets</small></div>';
+  }).join("") : '<div class="ra-empty">No sessions in this date range. Finish a workout to start building your analytics.</div>';
+  return page("Analytics","A clearer view of your consistency, workload and strength progress.",'
+    <style>
+      .rp-analytics{display:grid;gap:17px}
+      .ra-hero{position:relative;overflow:hidden;padding:clamp(20px,3vw,30px);border:1px solid rgba(168,85,247,.28);border-radius:20px;background:radial-gradient(circle at 88% 12%,rgba(168,85,247,.24),transparent 34%),linear-gradient(125deg,rgba(168,85,247,.13),rgba(17,12,28,.94));}
+      .ra-hero-top{display:flex;align-items:flex-start;justify-content:space-between;gap:18px;flex-wrap:wrap}
+      .ra-kicker{font-size:10px;font-weight:800;letter-spacing:.16em;color:#c5a0ff}
+      .ra-hero h2{font-size:clamp(24px,3vw,34px);margin:8px 0 5px}
+      .ra-hero p{margin:0;opacity:.7}
+      .ra-range{min-width:145px;padding:10px 12px;border:1px solid var(--border,rgba(255,255,255,.14));border-radius:11px;background:rgba(10,8,18,.65);color:inherit}
+      .ra-stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:11px}
+      .ra-stat{position:relative;min-width:0;padding:16px;border:1px solid var(--border,rgba(255,255,255,.1));border-radius:16px;background:rgba(255,255,255,.035)}
+      .ra-stat-icon{display:grid;place-items:center;width:32px;height:32px;border-radius:10px;background:rgba(168,85,247,.15);color:#cbaaff;font-size:16px;margin-bottom:13px}
+      .ra-stat-label{display:block;font-size:10px;letter-spacing:.09em;opacity:.65;font-weight:800}
+      .ra-stat strong{display:block;font-size:clamp(21px,2.4vw,29px);line-height:1.2;margin:7px 0 5px;overflow-wrap:anywhere}
+      .ra-stat small{font-size:11px;opacity:.6}
+      .ra-grid{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(280px,.9fr);gap:14px}
+      .ra-panel{min-width:0;padding:18px;border:1px solid var(--border,rgba(255,255,255,.1));border-radius:17px;background:rgba(255,255,255,.025)}
+      .ra-panel-head{display:flex;justify-content:space-between;align-items:flex-start;gap:10px;margin-bottom:17px}
+      .ra-panel-head h3{margin:0;font-size:16px}
+      .ra-panel-head p{margin:5px 0 0;font-size:12px;opacity:.62}
+      .ra-chart{height:190px;display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:10px;align-items:end;padding-top:10px}
+      .ra-week{height:100%;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;gap:7px;min-width:0}
+      .ra-bar-track{height:140px;width:min(100%,36px);display:flex;align-items:flex-end;overflow:hidden;border-radius:9px;background:rgba(255,255,255,.045)}
+      .ra-bar-track span{display:block;width:100%;min-height:4px;border-radius:8px;background:linear-gradient(180deg,#c084fc,#7c3aed);box-shadow:0 0 18px rgba(168,85,247,.2)}
+      .ra-week b{font-size:11px}.ra-week small{font-size:10px;opacity:.55}
+      .ra-break-list{display:grid;gap:14px}
+      .ra-break-row>div:first-child{display:flex;justify-content:space-between;gap:10px;margin-bottom:7px}
+      .ra-break-row strong{font-size:12px}.ra-break-row small{font-size:10px;opacity:.58}
+      .ra-progress{height:7px;border-radius:99px;background:rgba(255,255,255,.07);overflow:hidden}
+      .ra-progress span{display:block;height:100%;border-radius:99px;background:linear-gradient(90deg,#7c3aed,#c084fc)}
+      .ra-list{display:grid;gap:0}
+      .ra-list-row{display:flex;align-items:center;gap:10px;padding:11px 0;border-bottom:1px solid rgba(255,255,255,.07);min-width:0}
+      .ra-list-row:last-child{border-bottom:0}
+      .ra-list-row>strong{font-size:12px;flex:1;min-width:0;overflow-wrap:anywhere}
+      .ra-list-row>strong small{display:block;font-size:10px;font-weight:400;opacity:.58;margin-top:4px}
+      .ra-list-row>b{font-size:12px;white-space:nowrap}
+      .ra-list-row>b small{font-size:9px;opacity:.6}
+      .ra-rank,.ra-pr-icon{display:grid;place-items:center;flex:0 0 29px;height:29px;border-radius:9px;background:rgba(168,85,247,.13);color:#cbaaff;font-size:10px;font-weight:800}
+      .ra-calendar{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px;max-width:320px}
+      .ra-day{aspect-ratio:1;border-radius:5px;background:rgba(255,255,255,.055);border:1px solid rgba(255,255,255,.04)}
+      .ra-day.is-active{background:linear-gradient(135deg,#a855f7,#6d28d9);box-shadow:0 0 10px rgba(168,85,247,.2)}
+      .ra-session{display:grid;grid-template-columns:9px minmax(0,1fr) auto auto;align-items:center;gap:10px;padding:12px 0;border-bottom:1px solid rgba(255,255,255,.07)}
+      .ra-session:last-child{border-bottom:0}
+      .ra-session-dot{width:7px;height:7px;border-radius:50%;background:#a855f7;box-shadow:0 0 10px rgba(168,85,247,.5)}
+      .ra-session strong{display:block;font-size:12px}.ra-session small{font-size:10px;opacity:.58}
+      .ra-session>b{font-size:11px;white-space:nowrap}
+      .ra-empty{padding:18px 8px;text-align:center;font-size:12px;opacity:.58}
+      .ra-footnote{font-size:10px;opacity:.5;margin-top:10px}
+      @media(max-width:850px){.ra-stats{grid-template-columns:repeat(2,minmax(0,1fr))}.ra-grid{grid-template-columns:1fr}}
+      @media(max-width:520px){.ra-hero{padding:18px}.ra-panel{padding:14px}.ra-chart{gap:5px}.ra-session{grid-template-columns:8px minmax(0,1fr) auto}.ra-session>small{display:none}.ra-stat{padding:13px}.ra-stat-icon{margin-bottom:9px}}
+    </style>
+    <div class="rp-analytics">
+      <section class="ra-hero">
+        <div class="ra-hero-top"><div><span class="ra-kicker">PERFORMANCE OVERVIEW</span><h2>Your progress, in focus.</h2><p>'+rangeLabel+' · Based on saved workout sessions</p></div>
+          <select class="ra-range" data-analytics-period aria-label="Analytics date range">
+            <option value="all" '+(repqoraAnalyticsPeriod==="all"?"selected":"")+'>All time</option>
+            <option value="90" '+(repqoraAnalyticsPeriod==="90"?"selected":"")+'>Last 90 days</option>
+            <option value="30" '+(repqoraAnalyticsPeriod==="30"?"selected":"")+'>Last 30 days</option>
+            <option value="7" '+(repqoraAnalyticsPeriod==="7"?"selected":"")+'>Last 7 days</option>
+          </select>
         </div>
-      `).join("") : `<div class="empty">Complete sets with recorded weights to build your Personal Records.</div>`}
-    </div>
-
-    <div class="panel">
-      <div class="section-head">
-        <div><h2>Workout History</h2><p>Your completed training sessions.</p></div>
+      </section>
+      <section class="ra-stats">
+        '+statCard("WORKOUTS",sessions.length,"Completed sessions","↗")+'
+        '+statCard("COMPLETED SETS",totalSets,"Sets marked as done","▤")+'
+        '+statCard("TRAINING VOLUME",safeNumber(totalVolume)+" "+escapeHTML(unit),"Recorded weight × reps","◈")+'
+        '+statCard("GYM TIME",hours+"h "+minutes+"m",avgMinutes+" min average per session","◷")+'
+      </section>
+      <div class="ra-grid">
+        <section class="ra-panel">
+          <div class="ra-panel-head"><div><h3>Weekly training volume</h3><p>Recorded load volume across the last six weeks</p></div></div>
+          <div class="ra-chart">'+weeklyBars+'</div>
+          <p class="ra-footnote">Bars show '+escapeHTML(unit)+' × reps. Weeks without recorded weights may show no volume.</p>
+        </section>
+        <section class="ra-panel">
+          <div class="ra-panel-head"><div><h3>Consistency · last 28 days</h3><p>'+activeDates.size+' active training days in this selected range</p></div></div>
+          <div class="ra-calendar">'+calendarDays+'</div>
+          <p class="ra-footnote">Each highlighted square represents a day with a saved workout.</p>
+        </section>
+        <section class="ra-panel">
+          <div class="ra-panel-head"><div><h3>Muscle group balance</h3><p>Completed sets by primary muscle group</p></div></div>
+          <div class="ra-break-list">'+muscleMarkup+'</div>
+        </section>
+        <section class="ra-panel">
+          <div class="ra-panel-head"><div><h3>Top exercises by volume</h3><p>Where your recorded training volume is highest</p></div></div>
+          <div class="ra-list">'+topMarkup+'</div>
+        </section>
+        <section class="ra-panel">
+          <div class="ra-panel-head"><div><h3>Personal bests</h3><p>Highest completed-set weights in this period</p></div></div>
+          <div class="ra-list">'+prMarkup+'</div>
+        </section>
+        <section class="ra-panel">
+          <div class="ra-panel-head"><div><h3>Recent sessions</h3><p>Your latest saved workouts in this range</p></div></div>
+          <div>'+historyMarkup+'</div>
+        </section>
       </div>
-      ${history.length ? history.map(workout => {
-        const exerciseCount = typeof workout.exercises === "number"
-          ? workout.exercises
-          : (workout.details || []).length;
-
-        const setCount = (workout.details || []).reduce((count, exercise) => {
-          return count + (exercise.sets || []).filter(set => set.done).length;
-        }, 0);
-
-        return `
-          <div class="activity-row">
-            <span class="activity-dot"></span>
-            <div class="grow">
-              <strong>${escapeHTML(workout.name || "Workout")}</strong>
-              <small>${escapeHTML(workout.date || workout.completedAt || "Date unavailable")}</small>
-            </div>
-            <b>${exerciseCount} exercises · ${setCount} sets</b>
-          </div>
-        `;
-      }).join("") : `<div class="empty">Your workout history will appear here after your first completed session.</div>`}
     </div>
-  `);
+  ');
 }
 function renderAchievements() {
   const count = state.history.length;
@@ -5340,6 +5461,14 @@ if (event.target.id === "exercise-search") {
 }
 
 function handleChange(event) {
+  if (event.target.matches("[data-analytics-period]")) {
+    const nextPeriod = event.target.value;
+    if (["all","7","30","90"].includes(nextPeriod)) {
+      repqoraAnalyticsPeriod = nextPeriod;
+      navigate("analytics");
+    }
+    return;
+  }
   if (event.target.matches("[data-history-period], [data-history-sort]")) {
     applyWorkoutHistoryFilters();
     return;
