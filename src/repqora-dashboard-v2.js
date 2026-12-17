@@ -128,6 +128,20 @@
       }
       @media(prefers-reduced-motion:reduce){.rq2-mobile-nav,.rq2-library-card,.rq2-fav-btn{transition:none!important}}
 
+
+      .rq2-week-chart{margin:0 0 18px;padding:20px;border:1px solid var(--line);border-radius:17px;background:linear-gradient(135deg,var(--panel2),var(--panel))}
+      .rq2-week-chart-head{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;margin-bottom:18px}
+      .rq2-week-chart-head strong{font:650 16px 'Space Grotesk'}
+      .rq2-week-chart-head small{display:block;color:var(--muted);font-size:10px;margin-top:5px}
+      .rq2-week-bars{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:10px;align-items:end;min-height:126px}
+      .rq2-week-bar{display:grid;grid-template-rows:92px auto;gap:8px;text-align:center;min-width:0}
+      .rq2-week-track{height:92px;display:flex;align-items:end;justify-content:center;border-radius:8px;background:color-mix(in srgb,var(--text) 4%,transparent);overflow:hidden}
+      .rq2-week-fill{width:min(28px,70%);min-height:4px;border-radius:7px 7px 3px 3px;background:linear-gradient(180deg,var(--ui-accent2,var(--pink)),var(--ui-accent,var(--purple)));box-shadow:0 0 18px var(--ui-accent-soft);transition:height .3s ease}
+      .rq2-week-bar small{font-size:9px;color:var(--muted)}
+      .rq2-week-bar b{font-size:10px;color:var(--text)}
+      .rq2-schedule-list{margin-top:16px}
+      @media(max-width:650px){.rq2-week-chart{padding:15px}.rq2-week-bars{gap:5px}.rq2-week-bar{grid-template-rows:76px auto}.rq2-week-track{height:76px}}
+
       /* Shared finish across every existing workspace page */
       #page-content .page-heading{margin-bottom:22px}
       #page-content .page-heading h1{letter-spacing:-.8px}
@@ -469,6 +483,63 @@
     update();
   }
 
+
+  function enhanceAnalytics(content) {
+    const panels = [...content.querySelectorAll(".panel")];
+    const historyPanel = panels[panels.length - 1];
+    if (!historyPanel || historyPanel.querySelector(".rq2-week-chart")) return;
+    const rows = [...historyPanel.querySelectorAll(".activity-row")];
+    const now = new Date();
+    const days = Array.from({length:7}, (_, index) => {
+      const date = new Date(now);
+      date.setHours(0,0,0,0);
+      date.setDate(date.getDate() - (6 - index));
+      return {date, count:0, label:date.toLocaleDateString(undefined,{weekday:"short"})};
+    });
+    rows.forEach(row => {
+      const raw = row.querySelector("small")?.textContent?.trim();
+      if (!raw) return;
+      const parsed = new Date(raw);
+      if (!Number.isFinite(parsed.getTime())) return;
+      parsed.setHours(0,0,0,0);
+      const match = days.find(day => day.date.getTime() === parsed.getTime());
+      if (match) match.count++;
+    });
+    const maximum = Math.max(1,...days.map(day=>day.count));
+    const total = days.reduce((sum,day)=>sum+day.count,0);
+    const chart = document.createElement("section");
+    chart.className = "rq2-week-chart";
+    const head = document.createElement("div");
+    head.className = "rq2-week-chart-head";
+    head.innerHTML = '<div><strong>Weekly activity</strong><small>Completed sessions over the last 7 days</small></div>';
+    const totalLabel = document.createElement("b");
+    totalLabel.textContent = total + " sessions";
+    head.append(totalLabel);
+    const bars = document.createElement("div");
+    bars.className = "rq2-week-bars";
+    days.forEach(day => {
+      const bar = document.createElement("div");
+      bar.className = "rq2-week-bar";
+      const track = document.createElement("div");
+      track.className = "rq2-week-track";
+      const fill = document.createElement("div");
+      fill.className = "rq2-week-fill";
+      fill.style.height = Math.max(day.count ? 8 : 3, day.count / maximum * 100) + "%";
+      fill.title = day.count + " sessions";
+      track.append(fill);
+      const label = document.createElement("small");
+      label.textContent = day.label;
+      const count = document.createElement("b");
+      count.textContent = String(day.count);
+      bar.append(track,count,label);
+      bars.append(bar);
+    });
+    chart.append(head,bars);
+    const stats = content.querySelector(".stats-grid");
+    if (stats) stats.after(chart);
+    else historyPanel.before(chart);
+  }
+
   function enhancePage(content) {
     const page = currentPage(content);
     if (!page) return;
@@ -480,6 +551,7 @@
     if (page === "Exercise Library") enhanceLibrary(content);
     if (page === "Active Workout") enhanceActiveWorkout(content);
     if (page === "Workout History") enhanceHistory(content);
+    if (page === "Analytics") enhanceAnalytics(content);
     if (page === "Planner") {
       content.querySelector(".schedule-list")?.classList.add("rq2-schedule-list");
     }
