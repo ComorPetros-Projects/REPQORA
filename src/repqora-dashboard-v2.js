@@ -472,6 +472,10 @@
   function enhancePage(content) {
     const page = currentPage(content);
     if (!page) return;
+    if (page !== "Active Workout" && restInterval) {
+      stopRestTimer();
+      restRemaining = 90;
+    }
     if (page === "Dashboard") enhanceDashboard(content);
     if (page === "Exercise Library") enhanceLibrary(content);
     if (page === "Active Workout") enhanceActiveWorkout(content);
