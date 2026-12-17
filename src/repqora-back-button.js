@@ -63,6 +63,18 @@
   }
 
   function goBack() {
+    // A Library exercise guide is an overlay, not a new page route.
+    // Close it first so Back returns to the Library itself, not a prior filter/category.
+    const modalRoot = document.getElementById("modal-root");
+    const openModal = modalRoot?.querySelector(".modal");
+    if (openModal) {
+      const closeButton = modalRoot.querySelector('[data-action="close-modal"]');
+      if (closeButton) closeButton.click();
+      else modalRoot.innerHTML = "";
+      updateButton();
+      return;
+    }
+
     while (historyStack.length) {
       const previousRoute = historyStack.pop();
       const target = findNavButton(previousRoute);
