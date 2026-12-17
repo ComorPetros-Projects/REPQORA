@@ -5259,7 +5259,7 @@ function handleInput(event) {
     let visible = 0;
 
     rows.forEach(row => {
-      const name = row.querySelector("strong")?.textContent?.toLowerCase() || "";
+      const name = (row.querySelector(".pr-name")?.textContent || row.querySelector("strong")?.textContent || "").toLowerCase();
       const matches = !term || name.includes(term);
 
       row.style.display = matches ? "" : "none";
