@@ -967,7 +967,7 @@ function renderAnalytics() {
     const exerciseCount = typeof workout.exercises === "number" ? workout.exercises : detailsFor(workout).length;
     return '<div class="ra-session"><span class="ra-session-dot"></span><div><strong>'+escapeHTML(workout.name||"Workout")+'</strong><small>'+escapeHTML(workout.date||workout.completedAt||"Date unavailable")+'</small></div><b>'+exerciseCount+' exercises</b><small>'+doneSetsFor(workout)+' sets</small></div>';
   }).join("") : '<div class="ra-empty">No sessions in this date range. Finish a workout to start building your analytics.</div>';
-  return page("Analytics","A clearer view of your consistency, workload and strength progress.",'
+  return page("Analytics","A clearer view of your consistency, workload and strength progress.",`
     <style>
       .rp-analytics{display:grid;gap:17px}
       .ra-hero{position:relative;overflow:hidden;padding:clamp(20px,3vw,30px);border:1px solid rgba(168,85,247,.28);border-radius:20px;background:radial-gradient(circle at 88% 12%,rgba(168,85,247,.24),transparent 34%),linear-gradient(125deg,rgba(168,85,247,.13),rgba(17,12,28,.94));}
@@ -1064,7 +1064,7 @@ function renderAnalytics() {
         </section>
       </div>
     </div>
-  ');
+  `);
 }
 function renderAchievements() {
   const count = state.history.length;
