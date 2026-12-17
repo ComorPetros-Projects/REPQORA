@@ -426,11 +426,12 @@ function renderActiveDay(index) {
   const workoutIsPaused = Number.isFinite(state.workoutPausedAt);
   const workoutButtonLabel = !workoutHasStarted ? "Start" : workoutIsPaused ? "Resume" : "Pause";
   const exercises = day.exercises.map((e, ei) => `
-    <article class="exercise-card">
+    <article class="exercise-card" draggable="true" data-exercise-index="${ei}">
       <div class="exercise-title">
         <div class="exercise-index">${String(ei + 1).padStart(2, "0")}</div>
+        <span class="exercise-drag-handle" data-exercise-drag-handle title="Drag to reorder" aria-label="Drag to reorder">⠿</span>
         <div class="grow"><h3>${escapeHTML(e.name)}</h3>
-        <small>${muscleFor(e.name)} · 4 sets · 60 sec rest</small></div>
+        <small>${muscleFor(e.name)}</small></div>
         <span class="status ${e.status}">${e.status}</span>
       </div>
       <div class="sets-table">
@@ -1873,7 +1874,7 @@ function shell() {
   }
   .timer-status{color:#c69aff;font-size:10px;font-weight:700;letter-spacing:1px}  .workout-toolbar{display:flex;justify-content:space-between;align-items:center;gap:20px}.workout-toolbar h2{margin:8px 0}.toolbar-actions{display:flex;gap:7px;flex-wrap:wrap}
   .progress-panel{margin:18px 0 22px}.progress-label{display:flex;justify-content:space-between;font-size:10px;color:var(--muted);margin-bottom:9px}
-  .progress-label b{color:#d99aff}.exercise-stack{display:grid;gap:13px}.exercise-card{background:var(--panel);border:1px solid var(--line);border-radius:11px;padding:18px}
+  .progress-label b{color:#d99aff}.exercise-stack{display:grid;gap:13px}.exercise-card{background:var(--panel);border:1px solid var(--line);border-radius:11px;padding:18px;transition:border-color .15s,opacity .15s}.exercise-card[draggable="true"]{cursor:default}.exercise-card.dragging{opacity:.45}.exercise-card.drop-before{border-top:2px solid var(--purple)}.exercise-card.drop-after{border-bottom:2px solid var(--purple)}.exercise-drag-handle{display:inline-flex;align-items:center;justify-content:center;flex:0 0 25px;width:25px;height:30px;color:var(--muted);font-size:21px;cursor:grab;user-select:none;touch-action:none}.exercise-drag-handle:active{cursor:grabbing}
   .exercise-title{display:flex;align-items:center;gap:12px}.exercise-title h3{font-size:14px;margin:0 0 5px}.exercise-title small{color:var(--muted);font-size:11px}
   .sets-table{margin-top:17px}.set-head,.set-row{display:grid;grid-template-columns:.5fr 1fr 1fr .6fr;align-items:center;text-align:center;gap:10px;padding:9px}
   .set-head{color:var(--muted);font-size:9px;letter-spacing:1px;border-bottom:1px solid var(--line)}
@@ -3462,6 +3463,10 @@ html .workout-toolbar .workout-day-actions button.btn:focus-visible {
   root.addEventListener("click", handleClick);
   root.addEventListener("input", handleInput);
   root.addEventListener("change", handleChange);
+  root.addEventListener("dragstart", handleExerciseDragStart);
+  root.addEventListener("dragover", handleExerciseDragOver);
+  root.addEventListener("drop", handleExerciseDrop);
+  root.addEventListener("dragend", handleExerciseDragEnd);
   document.addEventListener("keydown", handleKeys);
   navigate(state.selectedPage || "dashboard");
 }
@@ -4397,11 +4402,7 @@ if (action === "workouts") {
       targetDay.exercises.push({
         id: "custom-" + Date.now(),
         name: selected.name,
-        sets: Array.from({ length: 4 }, (_, i) => ({
-          reps: [12, 10, 8, 6][i],
-          weight: "",
-          done: false
-        })),
+        sets: [],
         status: "pending"
       });
 
@@ -4728,7 +4729,7 @@ if (action === "workouts") {
     const lastSet = exercise.sets[exercise.sets.length - 1];
 
     exercise.sets.push({
-      reps: lastSet ? lastSet.reps : 8,
+      reps: lastSet ? lastSet.reps : "",
       weight: "",
       done: false
     });
@@ -4865,6 +4866,74 @@ if (action === "workouts") {
     return;
   }
   if (action === "import-data") document.getElementById("import-file").click();
+}
+
+
+function clearExerciseDragStyles() {
+  root.querySelectorAll(".exercise-card").forEach(card => {
+    card.classList.remove("dragging", "drop-before", "drop-after");
+  });
+}
+
+function handleExerciseDragStart(event) {
+  const handle = event.target.closest("[data-exercise-drag-handle]");
+  const card = event.target.closest(".exercise-card");
+  if (!handle || !card || !event.dataTransfer) {
+    event.preventDefault();
+    return;
+  }
+
+  event.dataTransfer.effectAllowed = "move";
+  event.dataTransfer.setData("text/plain", card.dataset.exerciseIndex);
+  card.classList.add("dragging");
+}
+
+function handleExerciseDragOver(event) {
+  const card = event.target.closest(".exercise-card");
+  if (!card || !event.target.closest(".exercise-stack")) return;
+
+  event.preventDefault();
+  if (event.dataTransfer) event.dataTransfer.dropEffect = "move";
+  root.querySelectorAll(".exercise-card").forEach(item => {
+    item.classList.remove("drop-before", "drop-after");
+  });
+
+  const rect = card.getBoundingClientRect();
+  card.classList.add(event.clientY < rect.top + rect.height / 2 ? "drop-before" : "drop-after");
+}
+
+function handleExerciseDrop(event) {
+  const targetCard = event.target.closest(".exercise-card");
+  if (!targetCard || !event.target.closest(".exercise-stack")) return;
+
+  event.preventDefault();
+  const day = state.days[state.activeDay];
+  if (!day) return clearExerciseDragStyles();
+
+  const fromIndex = Number(event.dataTransfer?.getData("text/plain"));
+  const targetIndex = Number(targetCard.dataset.exerciseIndex);
+  if (!Number.isInteger(fromIndex) || !Number.isInteger(targetIndex) ||
+      fromIndex < 0 || targetIndex < 0 ||
+      fromIndex >= day.exercises.length || targetIndex >= day.exercises.length ||
+      fromIndex === targetIndex) {
+    clearExerciseDragStyles();
+    return;
+  }
+
+  const rect = targetCard.getBoundingClientRect();
+  let insertIndex = targetIndex + (event.clientY >= rect.top + rect.height / 2 ? 1 : 0);
+  const [movedExercise] = day.exercises.splice(fromIndex, 1);
+  if (fromIndex < insertIndex) insertIndex--;
+  day.exercises.splice(insertIndex, 0, movedExercise);
+
+  save();
+  clearExerciseDragStyles();
+  navigate("active");
+  notify("Exercise order updated.");
+}
+
+function handleExerciseDragEnd() {
+  clearExerciseDragStyles();
 }
 
 function handleInput(event) {
