@@ -911,9 +911,9 @@ function renderAnalytics() {
   '<article class="ra-insight"><small>CURRENT STREAK</small><strong>'+streak+' days</strong></article>'+
   '<article class="ra-insight"><small>MOST TRAINED MUSCLE</small><strong>'+(muscles[0]?escapeHTML(muscles[0][0]):"—")+'</strong></article>'+
   '<article class="ra-insight"><small>MOST PERFORMED EXERCISE</small><strong>'+(topExercise?escapeHTML(topExercise[0]):"—")+'</strong></article>'+
-  '<article class="ra-insight"><small>SETS PER WORKOUT</small><strong>'+(all.length?(totalSets/all.length).toFixed(1):"0")+'</strong></article>'+
-  '<article class="ra-insight"><small>REPS PER WORKOUT</small><strong>'+(all.length?fmt(totalReps/all.length):"0")+'</strong></article>'+
-  '<article class="ra-insight"><small>EXERCISES PER WORKOUT</small><strong>'+(all.length?fmt(totalExercises/all.length):"0")+'</strong></article></section>'+
+  '<article class="ra-insight"><small>SETS PER WORKOUT</small><strong>'+(all.length?Math.round(totalSets/all.length):"0")+'</strong></article>'+
+  '<article class="ra-insight"><small>REPS PER WORKOUT</small><strong>'+(all.length?fmt(Math.round(totalReps/all.length)):"0")+'</strong></article>'+
+  '<article class="ra-insight"><small>EXERCISES PER WORKOUT</small><strong>'+(all.length?fmt(Math.round(totalExercises/all.length)):"0")+'</strong></article></section>'+
   '<section class="ra-hero"><div class="ra-hero-top"><div><span class="ra-kicker">PERFORMANCE OVERVIEW</span><h2>Your progress, in focus.</h2><p>'+range+' · Based on saved workout sessions</p></div>'+
   '<select class="ra-range" data-analytics-period aria-label="Analytics date range"><option value="all" '+(repqoraAnalyticsPeriod==="all"?"selected":"") +'>All time</option><option value="90" '+(repqoraAnalyticsPeriod==="90"?"selected":"") +'>Last 90 days</option><option value="30" '+(repqoraAnalyticsPeriod==="30"?"selected":"") +'>Last 30 days</option><option value="7" '+(repqoraAnalyticsPeriod==="7"?"selected":"") +'>Last 7 days</option></select></div></section>'+
   '<section class="ra-stats">'+makeCard("WORKOUTS",sessions.length,"Completed sessions","↗")+makeCard("COMPLETED SETS",periodSets,"Sets marked as done","▤")+makeCard("TOTAL REPS",fmt(periodReps),"Repetitions completed","↻")+makeCard("TRAINING VOLUME",fmt(periodVolume)+" "+escapeHTML(unit),"Recorded weight × reps","◈")+'</section>'+
