@@ -1141,19 +1141,112 @@ function renderSettings() {
 
 function renderWorkoutHistory() {
   const history = state.history.map((workout, index) => ({ workout, index })).reverse();
-  return page("Workout History", "Review every completed training session.", `
-    <div class="panel">
-      <div class="section-head"><div><h2>Completed Sessions</h2><p>${history.length} saved workouts</p></div></div>
-      ${history.length ? history.map(({ workout, index }) => `
-        <div class="activity-row" style="cursor:pointer" data-action="open-history" data-history-index="${index}">
-          <span class="activity-dot"></span>
-          <div class="grow"><strong>${escapeHTML(workout.name || "Workout")}</strong><small>${escapeHTML(workout.date || "Date unavailable")}</small></div>
-          <b>${Number(workout.exercises) || (workout.details || []).length} ex.</b>
-          <button class="activity-delete" data-action="delete-history" data-history-index="${index}" title="Delete activity" aria-label="Delete activity">&times;</button>
-        </div>`).join("") : `<div class="empty"><strong>No workouts yet</strong><p>Completed sessions will appear here.</p></div>`}
-    </div>`);
-}
+  const totalSets = state.history.reduce((sum, workout) => sum + (workout.details || []).reduce((n, exercise) => n + (exercise.sets || []).filter(set => set.done).length, 0), 0);
+  const totalSeconds = state.history.reduce((sum, workout) => sum + Math.max(0, Number(workout.durationSeconds) || 0), 0);
+  const totalVolume = state.history.reduce((sum, workout) => sum + (workout.details || []).reduce((n, exercise) => n + (exercise.sets || []).reduce((setSum, set) => {
+    const weight = Number(set.weight), reps = Number(set.reps);
+    return setSum + (set.done && weight > 0 && reps > 0 ? weight * reps : 0);
+  }, 0), 0), 0);
+  const formatDuration = seconds => seconds > 0 ? (Math.floor(seconds / 3600) ? Math.floor(seconds / 3600) + "h " : "") + Math.floor((seconds % 3600) / 60) + "m" : "—";
+  const unit = getPreferences().units || "kg";
 
+  return page("Workout History", "Your training journey, session by session.", \`
+    <style>
+      .rh-wrap{display:grid;gap:17px}
+      .rh-hero{padding:22px;position:relative;overflow:hidden;background:radial-gradient(circle at 95% 0%,rgba(168,85,247,.22),transparent 38%),linear-gradient(135deg,rgba(168,85,247,.12),rgba(17,12,27,.92));border:1px solid rgba(168,85,247,.24)}
+      .rh-hero h2{font-size:clamp(23px,3vw,31px);margin:7px 0}
+      .rh-stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin-top:18px}
+      .rh-stat{padding:13px;border:1px solid var(--border,rgba(255,255,255,.1));border-radius:13px;background:rgba(255,255,255,.035);min-width:0}
+      .rh-stat strong{display:block;font-size:clamp(18px,2.4vw,25px);overflow-wrap:anywhere}
+      .rh-stat span{font-size:10px;letter-spacing:.08em;opacity:.68;text-transform:uppercase}
+      .rh-toolbar{display:grid;grid-template-columns:minmax(0,1fr) 170px 170px;gap:10px;margin:14px 0}
+      .rh-toolbar input,.rh-toolbar select{width:100%;min-width:0;box-sizing:border-box}
+      .rh-list{display:grid;gap:10px}
+      .rh-session{padding:15px;border:1px solid var(--border,rgba(255,255,255,.1));border-radius:15px;background:rgba(255,255,255,.025);cursor:pointer;transition:border-color .18s,transform .18s,background .18s}
+      .rh-session:hover{border-color:rgba(168,85,247,.48);background:rgba(168,85,247,.055);transform:translateY(-1px)}
+      .rh-session-top{display:flex;align-items:flex-start;justify-content:space-between;gap:12px}
+      .rh-session-title{display:flex;align-items:center;gap:11px;min-width:0}
+      .rh-session-icon{display:grid;place-items:center;flex:0 0 39px;height:39px;border-radius:12px;background:rgba(168,85,247,.15);color:#c9a5ff;font-size:18px}
+      .rh-session-title strong{display:block;font-size:14px;overflow-wrap:anywhere}
+      .rh-session-title small{display:block;margin-top:4px;opacity:.65;font-size:11px}
+      .rh-session-open{white-space:nowrap;font-size:11px;color:var(--accent,#c084fc)}
+      .rh-chips{display:flex;gap:7px;flex-wrap:wrap;margin:13px 0 0 50px}
+      .rh-chip{padding:6px 9px;border-radius:8px;background:rgba(255,255,255,.045);font-size:10px;opacity:.82}
+      .rh-session-bottom{display:flex;justify-content:space-between;align-items:center;gap:10px;margin:12px 0 0 50px;padding-top:10px;border-top:1px solid rgba(255,255,255,.07)}
+      .rh-volume{font-size:11px;opacity:.7}
+      .rh-delete{border:0;background:transparent;color:var(--muted,#aaa);font-size:19px;cursor:pointer;padding:2px 7px;border-radius:7px}
+      .rh-delete:hover{background:rgba(239,68,68,.12);color:#f87171}
+      @media(max-width:760px){.rh-stats{grid-template-columns:repeat(2,minmax(0,1fr))}.rh-toolbar{grid-template-columns:1fr 1fr}.rh-toolbar input{grid-column:1/-1}}
+      @media(max-width:430px){.rh-session{padding:12px}.rh-chips,.rh-session-bottom{margin-left:0}.rh-session-open{display:none}}
+    </style>
+    <div class="rh-wrap">
+      <section class="panel rh-hero">
+        <span class="eyebrow">YOUR TRAINING TIMELINE</span>
+        <h2>Every session moves you forward.</h2>
+        <p>Look back at completed workouts, review the details and keep track of the work you have logged.</p>
+        <div class="rh-stats">
+          <div class="rh-stat"><strong>\${state.history.length}</strong><span>Sessions logged</span></div>
+          <div class="rh-stat"><strong>\${totalSets}</strong><span>Sets completed</span></div>
+          <div class="rh-stat"><strong>\${formatDuration(totalSeconds)}</strong><span>Recorded gym time</span></div>
+          <div class="rh-stat"><strong>\${Math.round(totalVolume).toLocaleString()}</strong><span>Volume · \${escapeHTML(unit)}</span></div>
+        </div>
+      </section>
+      <section class="panel">
+        <div class="section-head">
+          <div><span class="eyebrow">SESSION ARCHIVE</span><h2>Completed workouts</h2><p>\${history.length} sessions in your history</p></div>
+          <span class="badge">\${history.length ? "TRACKING ACTIVE" : "READY WHEN YOU ARE"}</span>
+        </div>
+        \${history.length ? \`
+          <div class="rh-toolbar">
+            <input type="search" data-history-search placeholder="Search workout or exercise..." aria-label="Search workout history">
+            <select data-history-period aria-label="Filter by date">
+              <option value="all">All time</option><option value="7">Last 7 days</option><option value="30">Last 30 days</option><option value="90">Last 90 days</option>
+            </select>
+            <select data-history-sort aria-label="Sort workout history">
+              <option value="newest">Newest first</option><option value="oldest">Oldest first</option><option value="duration">Longest session</option><option value="volume">Highest volume</option>
+            </select>
+          </div>
+          <div class="rh-list" data-history-list>
+            \${history.map(({workout,index}) => {
+              const details = Array.isArray(workout.details) ? workout.details : [];
+              const exerciseCount = Number(workout.exercises) || details.length;
+              const setCount = details.reduce((n, exercise) => n + (exercise.sets || []).filter(set => set.done).length, 0);
+              const duration = Math.max(0, Number(workout.durationSeconds) || 0);
+              const volume = details.reduce((n, exercise) => n + (exercise.sets || []).reduce((m, set) => {
+                const weight = Number(set.weight), reps = Number(set.reps);
+                return m + (set.done && weight > 0 && reps > 0 ? weight * reps : 0);
+              }, 0), 0);
+              const dateText = workout.date || workout.completedAt || "Date unavailable";
+              const timestamp = Date.parse(workout.completedAt || workout.date || "") || 0;
+              const searchText = [workout.name || "Workout", dateText, ...details.map(ex => ex.name || "")].join(" ").toLowerCase();
+              return \`
+                <article class="rh-session" data-action="open-history" data-history-index="\${index}" data-history-record data-search="\${escapeHTML(searchText)}" data-date="\${timestamp}" data-duration="\${duration}" data-volume="\${volume}">
+                  <div class="rh-session-top">
+                    <div class="rh-session-title">
+                      <span class="rh-session-icon">↗</span>
+                      <div><strong>\${escapeHTML(workout.name || "Workout")}</strong><small>\${escapeHTML(dateText)}</small></div>
+                    </div>
+                    <span class="rh-session-open">View session →</span>
+                  </div>
+                  <div class="rh-chips">
+                    <span class="rh-chip">\${exerciseCount} exercises</span>
+                    <span class="rh-chip">\${setCount} completed sets</span>
+                    <span class="rh-chip">\${formatDuration(duration)}</span>
+                  </div>
+                  <div class="rh-session-bottom">
+                    <span class="rh-volume">\${volume > 0 ? "Logged volume · " + Math.round(volume).toLocaleString() + " " + escapeHTML(unit) : "Session details available"}</span>
+                    <button class="rh-delete" data-action="delete-history" data-history-index="\${index}" title="Delete session" aria-label="Delete session">×</button>
+                  </div>
+                </article>\`;
+            }).join("")}
+          </div>
+          <div class="empty" data-history-empty hidden><strong>No matching sessions</strong><p>Try changing your search or date filter.</p></div>
+        \` : \`
+          <div class="empty"><div class="empty-icon">◷</div><strong>Your history starts here</strong><p>Once you complete and save a workout, it will appear here with its exercises, sets and session stats.</p></div>
+        \`}
+      </section>
+    </div>\`);
+}
 function renderWorkoutDetail() {
   const workout = state.history[Number(state.historyDetailIndex)];
   if (!workout) return page("Workout Details", "Session not found.", `<div class="panel"><p>This workout could not be found.</p>${button("Back to History", "open-workout-history", "btn-secondary")}</div>`);
@@ -1182,73 +1275,112 @@ function renderWorkoutDetail() {
 function renderPersonalRecords() {
   const unit = getPreferences().units || "kg";
   const records = {};
+  const sessionSet = new Set();
 
-  for (const workout of state.history) for (const exercise of workout.details || []) {
-    if (!exercise.name) continue;
-
-    for (const set of exercise.sets || []) {
-      const weight = Number(set.weight);
-      if (!set.done || !Number.isFinite(weight) || weight <= 0) continue;
-
-      if (!records[exercise.name] || weight > records[exercise.name].weight) {
-        records[exercise.name] = {
-          name: exercise.name,
-          weight,
-          reps: Number(set.reps) || 0,
-          date: workout.date || ""
-        };
+  for (const workout of state.history) {
+    for (const exercise of workout.details || []) {
+      if (!exercise.name) continue;
+      let entry = records[exercise.name];
+      for (const set of exercise.sets || []) {
+        const weight = Number(set.weight);
+        const reps = Number(set.reps) || 0;
+        if (!set.done || !Number.isFinite(weight) || weight <= 0) continue;
+        if (!entry) entry = records[exercise.name] = {name:exercise.name,weight:0,previousWeight:0,reps:0,date:"",sessions:new Set(),attempts:0};
+        entry.attempts++;
+        entry.sessions.add(workout);
+        const date = workout.date || workout.completedAt || "";
+        if (weight > entry.weight) {
+          entry.previousWeight = entry.weight;
+          entry.weight = weight;
+          entry.reps = reps;
+          entry.date = date;
+        } else if (weight < entry.weight && weight > entry.previousWeight) {
+          entry.previousWeight = weight;
+        }
       }
     }
   }
 
-  const list = Object.values(records).sort((a, b) => b.weight - a.weight);
+  const list = Object.values(records).sort((a,b) => b.weight - a.weight);
+  const top = list[0];
+  const totalAttempts = list.reduce((sum, item) => sum + item.attempts, 0);
+  const totalSessions = new Set(list.flatMap(item => [...item.sessions])).size;
+  const formatGain = item => item.previousWeight > 0 ? "+" + (item.weight - item.previousWeight).toLocaleString() + " " + unit + " vs previous best" : "First recorded best";
+  const formatGainPct = item => item.previousWeight > 0 ? Math.round((item.weight - item.previousWeight) / item.previousWeight * 100) : 0;
 
-  return page("Personal Records", "Your recorded progress.", `
-    <div class="panel">
-      <div class="section-head">
-        <div>
-          <h2>Your Personal Records</h2>
-          <p data-pr-count>${list.length} exercises with recorded records</p>
+  return page("Personal Records", "Your strongest recorded performances.", \`
+    <style>
+      .pr-wrap{display:grid;gap:17px}
+      .pr-hero{padding:22px;position:relative;overflow:hidden;background:radial-gradient(circle at 95% 0%,rgba(168,85,247,.23),transparent 40%),linear-gradient(135deg,rgba(168,85,247,.13),rgba(17,12,27,.94));border:1px solid rgba(168,85,247,.25)}
+      .pr-hero h2{font-size:clamp(23px,3vw,31px);margin:7px 0}
+      .pr-stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-top:18px}
+      .pr-stat{padding:13px;border:1px solid var(--border,rgba(255,255,255,.1));border-radius:13px;background:rgba(255,255,255,.035);min-width:0}
+      .pr-stat strong{display:block;font-size:clamp(18px,2.4vw,25px);overflow-wrap:anywhere}
+      .pr-stat span{font-size:10px;letter-spacing:.08em;opacity:.68;text-transform:uppercase}
+      .pr-leader{display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:15px;padding:18px;border:1px solid rgba(168,85,247,.3);border-radius:16px;background:linear-gradient(110deg,rgba(168,85,247,.13),rgba(255,255,255,.025))}
+      .pr-cup{display:grid;place-items:center;width:48px;height:48px;border-radius:15px;background:rgba(168,85,247,.18);font-size:23px}
+      .pr-leader small{display:block;opacity:.65;font-size:10px;letter-spacing:.09em}
+      .pr-leader strong{display:block;margin-top:4px;font-size:15px}
+      .pr-leader-value{font-size:clamp(21px,3vw,30px);font-weight:850;white-space:nowrap}
+      .pr-toolbar{display:grid;grid-template-columns:minmax(0,1fr) 190px;gap:10px;margin:14px 0}
+      .pr-toolbar input,.pr-toolbar select{width:100%;min-width:0;box-sizing:border-box}
+      .pr-list{display:grid;gap:9px}
+      .pr-row{display:grid;grid-template-columns:38px minmax(0,1fr) auto;align-items:center;gap:12px;padding:13px;border:1px solid var(--border,rgba(255,255,255,.1));border-radius:13px;background:rgba(255,255,255,.025)}
+      .pr-rank{display:grid;place-items:center;width:34px;height:34px;border-radius:10px;background:rgba(168,85,247,.12);color:#c9a5ff;font-weight:800;font-size:12px}
+      .pr-name{font-weight:750;font-size:13px;overflow-wrap:anywhere}
+      .pr-meta{font-size:10px;opacity:.65;margin-top:4px}
+      .pr-value{text-align:right;font-size:16px;font-weight:850;white-space:nowrap}
+      .pr-gain{display:block;color:#86d6a5;font-size:10px;font-weight:650;margin-top:4px}
+      @media(max-width:560px){.pr-stats{grid-template-columns:repeat(2,minmax(0,1fr))}.pr-leader{grid-template-columns:auto 1fr;gap:10px;padding:13px}.pr-leader-value{grid-column:2}.pr-toolbar{grid-template-columns:1fr}.pr-row{grid-template-columns:32px minmax(0,1fr) auto;gap:8px;padding:10px}.pr-value{font-size:14px}}
+    </style>
+    <div class="pr-wrap">
+      <section class="panel pr-hero">
+        <span class="eyebrow">PERSONAL RECORDS · PERFORMANCE BOARD</span>
+        <h2>Every best has a story.</h2>
+        <p>Your highest completed-set weights, the date you recorded them and how they compare with earlier performances.</p>
+        <div class="pr-stats">
+          <div class="pr-stat"><strong>\${list.length}</strong><span>Exercises with records</span></div>
+          <div class="pr-stat"><strong>\${totalAttempts}</strong><span>Recorded set attempts</span></div>
+          <div class="pr-stat"><strong>\${totalSessions}</strong><span>Sessions contributing</span></div>
         </div>
-      </div>
+      </section>
 
-      ${list.length ? `
-        <input
-          type="search"
-          data-pr-search
-          placeholder="Search exercise (e.g. Lat Pulldown)..."
-          autocomplete="off"
-          aria-label="Search personal records"
-          style="width:100%;box-sizing:border-box;margin:12px 0 18px;padding:14px;border-radius:12px;"
-        >
+      \${top ? \`
+        <section class="pr-leader">
+          <div class="pr-cup">♛</div>
+          <div><small>TOP RECORDED LIFT</small><strong>\${escapeHTML(top.name)}</strong><div class="pr-meta">\${top.reps} reps · \${escapeHTML(top.date || "Date unavailable")}</div></div>
+          <div class="pr-leader-value">\${top.weight.toLocaleString()} \${escapeHTML(unit)}</div>
+        </section>
+      \` : ""}
 
-        <div data-pr-list>
-          ${list.map(r => `
-            <div class="activity-row" data-pr-record>
-              <span class="activity-dot"></span>
-              <div class="grow">
-                <strong>${escapeHTML(r.name)}</strong>
-                <small>${r.reps} reps · ${escapeHTML(r.date)}</small>
+      <section class="panel">
+        <div class="section-head">
+          <div><span class="eyebrow">YOUR LEADERBOARD</span><h2>Exercise records</h2><p data-pr-count>\${list.length} exercises with recorded records</p></div>
+          <span class="badge">\${list.length ? "PERSONAL BESTS" : "READY TO TRACK"}</span>
+        </div>
+        \${list.length ? \`
+          <div class="pr-toolbar">
+            <input type="search" data-pr-search placeholder="Search an exercise..." autocomplete="off" aria-label="Search personal records">
+            <select data-pr-sort aria-label="Sort personal records">
+              <option value="weight">Highest weight</option><option value="recent">Most recently set</option><option value="gain">Biggest improvement</option><option value="name">Exercise name</option>
+            </select>
+          </div>
+          <div class="pr-list" data-pr-list>
+            \${list.map((record,index) => \`
+              <div class="pr-row" data-pr-record data-weight="\${record.weight}" data-date="\${Date.parse(record.date) || 0}" data-gain="\${record.previousWeight > 0 ? record.weight-record.previousWeight : 0}">
+                <span class="pr-rank">\${String(index+1).padStart(2,"0")}</span>
+                <div><div class="pr-name">\${escapeHTML(record.name)}</div><div class="pr-meta">\${record.reps} reps · \${escapeHTML(record.date || "Date unavailable")} · \${record.sessions.size} sessions</div></div>
+                <div class="pr-value">\${record.weight.toLocaleString()} \${escapeHTML(unit)}<span class="pr-gain">\${escapeHTML(formatGain(record))}\${formatGainPct(record) ? " · +" + formatGainPct(record) + "%" : ""}</span></div>
               </div>
-              <b>${r.weight} ${escapeHTML(unit)}</b>
-            </div>
-          `).join("")}
-        </div>
-
-        <div class="empty" data-pr-no-match hidden>
-          <strong>No matching exercise</strong>
-          <p>Try another exercise name.</p>
-        </div>
-      ` : `
-        <div class="empty">
-          <strong>No records yet</strong>
-          <p>Complete sets with recorded weights to build your personal records.</p>
-        </div>
-      `}
-    </div>
-  `);
+            \`).join("")}
+          </div>
+          <div class="empty" data-pr-no-match hidden><strong>No matching exercise</strong><p>Try another exercise name.</p></div>
+        \` : \`
+          <div class="empty"><div class="empty-icon">♛</div><strong>Your records will appear here</strong><p>Complete sets with a recorded weight to build your personal leaderboard. REPQORA will keep your existing history as the source.</p></div>
+        \`}
+      </section>
+    </div>\`);
 }
-
 const pages = {
   dashboard: ["Dashboard", "Overview", renderDashboard],
   workouts: ["Your Training Program", "Build your routine. Track your progress.", renderWorkouts],
@@ -5082,6 +5214,32 @@ function handleExercisePointerCancel(event) {
   finishExercisePointerMove(event, false);
 }
 
+function applyWorkoutHistoryFilters() {
+  const container = document.getElementById("page-content");
+  const list = container?.querySelector("[data-history-list]");
+  if (!list) return;
+  const term = container.querySelector("[data-history-search]")?.value.trim().toLowerCase() || "";
+  const period = container.querySelector("[data-history-period]")?.value || "all";
+  const sort = container.querySelector("[data-history-sort]")?.value || "newest";
+  const rows = [...list.querySelectorAll("[data-history-record]")];
+  const cutoff = period === "all" ? 0 : Date.now() - Number(period) * 86400000;
+  rows.forEach(row => {
+    const timestamp = Number(row.dataset.date) || 0;
+    const matchesText = !term || (row.dataset.search || "").includes(term);
+    const matchesDate = !cutoff || (timestamp && timestamp >= cutoff);
+    row.hidden = !(matchesText && matchesDate);
+  });
+  const visible = rows.filter(row => !row.hidden);
+  visible.sort((a,b) => {
+    if (sort === "oldest") return Number(a.dataset.date)-Number(b.dataset.date);
+    if (sort === "duration") return Number(b.dataset.duration)-Number(a.dataset.duration);
+    if (sort === "volume") return Number(b.dataset.volume)-Number(a.dataset.volume);
+    return Number(b.dataset.date)-Number(a.dataset.date);
+  }).forEach(row => list.appendChild(row));
+  const empty = container.querySelector("[data-history-empty]");
+  if (empty) empty.hidden = visible.length > 0;
+}
+
 function handleInput(event) {
 
   if (event.target.matches("[data-picker-search]")) {
@@ -5119,6 +5277,13 @@ function handleInput(event) {
         : `${rows.length} exercises with recorded records`;
     }
 
+    const list = container?.querySelector("[data-pr-list]");
+    list?.querySelectorAll("[data-pr-record] .pr-rank").forEach((rank, index) => { rank.textContent = String(index + 1).padStart(2, "0"); });
+    return;
+  }
+
+  if (event.target.matches("[data-history-search]")) {
+    applyWorkoutHistoryFilters();
     return;
   }
 
@@ -5175,6 +5340,25 @@ if (event.target.id === "exercise-search") {
 }
 
 function handleChange(event) {
+  if (event.target.matches("[data-history-period], [data-history-sort]")) {
+    applyWorkoutHistoryFilters();
+    return;
+  }
+
+  if (event.target.matches("[data-pr-sort]")) {
+    const list = document.querySelector("[data-pr-list]");
+    if (!list) return;
+    const rows = [...list.querySelectorAll("[data-pr-record]")];
+    const sort = event.target.value;
+    rows.sort((a,b) => {
+      if (sort === "recent") return Number(b.dataset.date)-Number(a.dataset.date);
+      if (sort === "gain") return Number(b.dataset.gain)-Number(a.dataset.gain);
+      if (sort === "name") return (a.querySelector(".pr-name")?.textContent || "").localeCompare(b.querySelector(".pr-name")?.textContent || "");
+      return Number(b.dataset.weight)-Number(a.dataset.weight);
+    }).forEach(row => list.appendChild(row));
+  }
+
+
 
   if (event.target.id === "repqora-device-mode") {
     const mode = event.target.value;
