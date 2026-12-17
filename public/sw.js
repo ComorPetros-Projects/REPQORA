@@ -1,4 +1,4 @@
-const CACHE_NAME = "vanta-offline-v1";
+const CACHE_NAME = "repqora-offline-v1";
 
 self.addEventListener("install", (event) => {
   event.waitUntil(
@@ -32,7 +32,7 @@ self.addEventListener("fetch", (event) => {
     fetch(request).catch(async () => {
       const cache = await caches.open(CACHE_NAME);
       return (await cache.match("./offline.html")) ||
-        new Response("VANTA is currently offline.", {
+        new Response("REPQORA is currently offline.", {
           headers: { "Content-Type": "text/plain" }
         });
     })
