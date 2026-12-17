@@ -1874,7 +1874,7 @@ function shell() {
   }
   .timer-status{color:#c69aff;font-size:10px;font-weight:700;letter-spacing:1px}  .workout-toolbar{display:flex;justify-content:space-between;align-items:center;gap:20px}.workout-toolbar h2{margin:8px 0}.toolbar-actions{display:flex;gap:7px;flex-wrap:wrap}
   .progress-panel{margin:18px 0 22px}.progress-label{display:flex;justify-content:space-between;font-size:10px;color:var(--muted);margin-bottom:9px}
-  .progress-label b{color:#d99aff}.exercise-stack{display:grid;gap:13px}.exercise-card{background:var(--panel);border:1px solid var(--line);border-radius:11px;padding:18px;transition:border-color .15s,opacity .15s}.exercise-card[draggable="true"]{cursor:default}.exercise-card.dragging{opacity:.45}.exercise-card.drop-before{border-top:2px solid var(--purple)}.exercise-card.drop-after{border-bottom:2px solid var(--purple)}.exercise-drag-handle{display:inline-flex;align-items:center;justify-content:center;flex:0 0 25px;width:25px;height:30px;color:var(--muted);font-size:21px;cursor:grab;user-select:none;touch-action:none}.exercise-drag-handle:active{cursor:grabbing}
+  .progress-label b{color:#d99aff}.exercise-stack{display:grid;gap:13px}.exercise-card{background:var(--panel);border:1px solid var(--line);border-radius:11px;padding:18px;transition:border-color .15s,opacity .15s}.exercise-card[draggable="true"]{cursor:default}.exercise-card.dragging{opacity:.45}.exercise-card.drop-before{border-top:2px solid var(--purple)}.exercise-card.drop-after{border-bottom:2px solid var(--purple)}.exercise-drag-handle{display:inline-flex;align-items:center;justify-content:center;flex:0 0 32px;width:32px;height:38px;color:var(--muted);font-size:23px;cursor:grab;user-select:none;-webkit-user-select:none;touch-action:none;pointer-events:auto}.exercise-drag-handle:active{cursor:grabbing}
   .exercise-title{display:flex;align-items:center;gap:12px}.exercise-title h3{font-size:14px;margin:0 0 5px}.exercise-title small{color:var(--muted);font-size:11px}
   .sets-table{margin-top:17px}.set-head,.set-row{display:grid;grid-template-columns:.5fr 1fr 1fr .6fr;align-items:center;text-align:center;gap:10px;padding:9px}
   .set-head{color:var(--muted);font-size:9px;letter-spacing:1px;border-bottom:1px solid var(--line)}
@@ -3463,10 +3463,10 @@ html .workout-toolbar .workout-day-actions button.btn:focus-visible {
   root.addEventListener("click", handleClick);
   root.addEventListener("input", handleInput);
   root.addEventListener("change", handleChange);
-  root.addEventListener("dragstart", handleExerciseDragStart);
-  root.addEventListener("dragover", handleExerciseDragOver);
-  root.addEventListener("drop", handleExerciseDrop);
-  root.addEventListener("dragend", handleExerciseDragEnd);
+  root.addEventListener("pointerdown", handleExercisePointerDown);
+  root.addEventListener("pointermove", handleExercisePointerMove);
+  root.addEventListener("pointerup", handleExercisePointerUp);
+  root.addEventListener("pointercancel", handleExercisePointerCancel);
   document.addEventListener("keydown", handleKeys);
   navigate(state.selectedPage || "dashboard");
 }
@@ -4869,50 +4869,58 @@ if (action === "workouts") {
 }
 
 
+let exercisePointerDrag = null;
+
 function clearExerciseDragStyles() {
   root.querySelectorAll(".exercise-card").forEach(card => {
     card.classList.remove("dragging", "drop-before", "drop-after");
   });
 }
 
-function handleExerciseDragStart(event) {
+function handleExercisePointerDown(event) {
   const handle = event.target.closest("[data-exercise-drag-handle]");
-  const card = event.target.closest(".exercise-card");
-  if (!handle || !card || !event.dataTransfer) {
-    event.preventDefault();
-    return;
-  }
+  const card = handle?.closest(".exercise-card");
+  if (!handle || !card || event.button > 0) return;
 
-  event.dataTransfer.effectAllowed = "move";
-  event.dataTransfer.setData("text/plain", card.dataset.exerciseIndex);
+  event.preventDefault();
+  exercisePointerDrag = {
+    pointerId: event.pointerId,
+    fromIndex: Number(card.dataset.exerciseIndex),
+    targetIndex: Number(card.dataset.exerciseIndex),
+    after: false
+  };
+  handle.setPointerCapture?.(event.pointerId);
   card.classList.add("dragging");
 }
 
-function handleExerciseDragOver(event) {
-  const card = event.target.closest(".exercise-card");
-  if (!card || !event.target.closest(".exercise-stack")) return;
-
+function handleExercisePointerMove(event) {
+  if (!exercisePointerDrag || exercisePointerDrag.pointerId !== event.pointerId) return;
   event.preventDefault();
-  if (event.dataTransfer) event.dataTransfer.dropEffect = "move";
-  root.querySelectorAll(".exercise-card").forEach(item => {
-    item.classList.remove("drop-before", "drop-after");
-  });
+
+  const target = document.elementFromPoint(event.clientX, event.clientY);
+  const card = target?.closest(".exercise-card");
+  if (!card || !target.closest(".exercise-stack")) {
+    root.querySelectorAll(".exercise-card").forEach(item => item.classList.remove("drop-before", "drop-after"));
+    exercisePointerDrag.targetIndex = -1;
+    return;
+  }
 
   const rect = card.getBoundingClientRect();
-  card.classList.add(event.clientY < rect.top + rect.height / 2 ? "drop-before" : "drop-after");
+  const after = event.clientY >= rect.top + rect.height / 2;
+  exercisePointerDrag.targetIndex = Number(card.dataset.exerciseIndex);
+  exercisePointerDrag.after = after;
+
+  root.querySelectorAll(".exercise-card").forEach(item => item.classList.remove("drop-before", "drop-after"));
+  card.classList.add(after ? "drop-after" : "drop-before");
 }
 
-function handleExerciseDrop(event) {
-  const targetCard = event.target.closest(".exercise-card");
-  if (!targetCard || !event.target.closest(".exercise-stack")) return;
+function finishExercisePointerMove(event) {
+  if (!exercisePointerDrag || exercisePointerDrag.pointerId !== event.pointerId) return;
+  const { fromIndex, targetIndex, after } = exercisePointerDrag;
+  exercisePointerDrag = null;
 
-  event.preventDefault();
   const day = state.days[state.activeDay];
-  if (!day) return clearExerciseDragStyles();
-
-  const fromIndex = Number(event.dataTransfer?.getData("text/plain"));
-  const targetIndex = Number(targetCard.dataset.exerciseIndex);
-  if (!Number.isInteger(fromIndex) || !Number.isInteger(targetIndex) ||
+  if (!day || !Number.isInteger(fromIndex) || !Number.isInteger(targetIndex) ||
       fromIndex < 0 || targetIndex < 0 ||
       fromIndex >= day.exercises.length || targetIndex >= day.exercises.length ||
       fromIndex === targetIndex) {
@@ -4920,8 +4928,7 @@ function handleExerciseDrop(event) {
     return;
   }
 
-  const rect = targetCard.getBoundingClientRect();
-  let insertIndex = targetIndex + (event.clientY >= rect.top + rect.height / 2 ? 1 : 0);
+  let insertIndex = targetIndex + (after ? 1 : 0);
   const [movedExercise] = day.exercises.splice(fromIndex, 1);
   if (fromIndex < insertIndex) insertIndex--;
   day.exercises.splice(insertIndex, 0, movedExercise);
@@ -4932,7 +4939,12 @@ function handleExerciseDrop(event) {
   notify("Exercise order updated.");
 }
 
-function handleExerciseDragEnd() {
+function handleExercisePointerUp(event) {
+  finishExercisePointerMove(event);
+}
+
+function handleExercisePointerCancel(event) {
+  if (exercisePointerDrag?.pointerId === event.pointerId) exercisePointerDrag = null;
   clearExerciseDragStyles();
 }
 
