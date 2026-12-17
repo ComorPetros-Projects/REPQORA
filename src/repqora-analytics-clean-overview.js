@@ -27,7 +27,7 @@
       root.querySelector(".ra-range")?.remove();
 
       const subtitle = root.querySelector(".ra-hero p");
-      if (subtitle) subtitle.textContent = "All recorded time · Based on saved workout sessions";
+      if (subtitle && subtitle.textContent !== "All recorded time · Based on saved workout sessions") subtitle.textContent = "All recorded time · Based on saved workout sessions";
     });
   };
 
