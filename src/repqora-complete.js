@@ -1150,7 +1150,7 @@ function renderWorkoutHistory() {
   const formatDuration = seconds => seconds > 0 ? (Math.floor(seconds / 3600) ? Math.floor(seconds / 3600) + "h " : "") + Math.floor((seconds % 3600) / 60) + "m" : "—";
   const unit = getPreferences().units || "kg";
 
-  return page("Workout History", "Your training journey, session by session.", `
+  return page("Workout History", "Your training journey, session by session.", \`
     <style>
       .rh-wrap{display:grid;gap:17px}
       .rh-hero{padding:22px;position:relative;overflow:hidden;background:radial-gradient(circle at 95% 0%,rgba(168,85,247,.22),transparent 38%),linear-gradient(135deg,rgba(168,85,247,.12),rgba(17,12,27,.92));border:1px solid rgba(168,85,247,.24)}
