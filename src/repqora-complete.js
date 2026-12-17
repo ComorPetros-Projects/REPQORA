@@ -1185,18 +1185,18 @@ function renderWorkoutHistory() {
         <h2>Every session moves you forward.</h2>
         <p>Look back at completed workouts, review the details and keep track of the work you have logged.</p>
         <div class="rh-stats">
-          <div class="rh-stat"><strong>\${state.history.length}</strong><span>Sessions logged</span></div>
-          <div class="rh-stat"><strong>\${totalSets}</strong><span>Sets completed</span></div>
-          <div class="rh-stat"><strong>\${formatDuration(totalSeconds)}</strong><span>Recorded gym time</span></div>
-          <div class="rh-stat"><strong>\${Math.round(totalVolume).toLocaleString()}</strong><span>Volume · \${escapeHTML(unit)}</span></div>
+          <div class="rh-stat"><strong>${state.history.length}</strong><span>Sessions logged</span></div>
+          <div class="rh-stat"><strong>${totalSets}</strong><span>Sets completed</span></div>
+          <div class="rh-stat"><strong>${formatDuration(totalSeconds)}</strong><span>Recorded gym time</span></div>
+          <div class="rh-stat"><strong>${Math.round(totalVolume).toLocaleString()}</strong><span>Volume · ${escapeHTML(unit)}</span></div>
         </div>
       </section>
       <section class="panel">
         <div class="section-head">
-          <div><span class="eyebrow">SESSION ARCHIVE</span><h2>Completed workouts</h2><p>\${history.length} sessions in your history</p></div>
-          <span class="badge">\${history.length ? "TRACKING ACTIVE" : "READY WHEN YOU ARE"}</span>
+          <div><span class="eyebrow">SESSION ARCHIVE</span><h2>Completed workouts</h2><p>${history.length} sessions in your history</p></div>
+          <span class="badge">${history.length ? "TRACKING ACTIVE" : "READY WHEN YOU ARE"}</span>
         </div>
-        \${history.length ? \`
+        ${history.length ? `
           <div class="rh-toolbar">
             <input type="search" data-history-search placeholder="Search workout or exercise..." aria-label="Search workout history">
             <select data-history-period aria-label="Filter by date">
@@ -1207,7 +1207,7 @@ function renderWorkoutHistory() {
             </select>
           </div>
           <div class="rh-list" data-history-list>
-            \${history.map(({workout,index}) => {
+            ${history.map(({workout,index}) => {
               const details = Array.isArray(workout.details) ? workout.details : [];
               const exerciseCount = Number(workout.exercises) || details.length;
               const setCount = details.reduce((n, exercise) => n + (exercise.sets || []).filter(set => set.done).length, 0);
@@ -1219,33 +1219,33 @@ function renderWorkoutHistory() {
               const dateText = workout.date || workout.completedAt || "Date unavailable";
               const timestamp = Date.parse(workout.completedAt || workout.date || "") || 0;
               const searchText = [workout.name || "Workout", dateText, ...details.map(ex => ex.name || "")].join(" ").toLowerCase();
-              return \`
-                <article class="rh-session" data-action="open-history" data-history-index="\${index}" data-history-record data-search="\${escapeHTML(searchText)}" data-date="\${timestamp}" data-duration="\${duration}" data-volume="\${volume}">
+              return `
+                <article class="rh-session" data-action="open-history" data-history-index="${index}" data-history-record data-search="${escapeHTML(searchText)}" data-date="${timestamp}" data-duration="${duration}" data-volume="${volume}">
                   <div class="rh-session-top">
                     <div class="rh-session-title">
                       <span class="rh-session-icon">↗</span>
-                      <div><strong>\${escapeHTML(workout.name || "Workout")}</strong><small>\${escapeHTML(dateText)}</small></div>
+                      <div><strong>${escapeHTML(workout.name || "Workout")}</strong><small>${escapeHTML(dateText)}</small></div>
                     </div>
                     <span class="rh-session-open">View session →</span>
                   </div>
                   <div class="rh-chips">
-                    <span class="rh-chip">\${exerciseCount} exercises</span>
-                    <span class="rh-chip">\${setCount} completed sets</span>
-                    <span class="rh-chip">\${formatDuration(duration)}</span>
+                    <span class="rh-chip">${exerciseCount} exercises</span>
+                    <span class="rh-chip">${setCount} completed sets</span>
+                    <span class="rh-chip">${formatDuration(duration)}</span>
                   </div>
                   <div class="rh-session-bottom">
-                    <span class="rh-volume">\${volume > 0 ? "Logged volume · " + Math.round(volume).toLocaleString() + " " + escapeHTML(unit) : "Session details available"}</span>
-                    <button class="rh-delete" data-action="delete-history" data-history-index="\${index}" title="Delete session" aria-label="Delete session">×</button>
+                    <span class="rh-volume">${volume > 0 ? "Logged volume · " + Math.round(volume).toLocaleString() + " " + escapeHTML(unit) : "Session details available"}</span>
+                    <button class="rh-delete" data-action="delete-history" data-history-index="${index}" title="Delete session" aria-label="Delete session">×</button>
                   </div>
-                </article>\`;
+                </article>`;
             }).join("")}
           </div>
           <div class="empty" data-history-empty hidden><strong>No matching sessions</strong><p>Try changing your search or date filter.</p></div>
-        \` : \`
+        ` : `
           <div class="empty"><div class="empty-icon">◷</div><strong>Your history starts here</strong><p>Once you complete and save a workout, it will appear here with its exercises, sets and session stats.</p></div>
-        \`}
+        `}
       </section>
-    </div>\`);
+    </div>`);
 }
 function renderWorkoutDetail() {
   const workout = state.history[Number(state.historyDetailIndex)];
@@ -1308,7 +1308,7 @@ function renderPersonalRecords() {
   const formatGain = item => item.previousWeight > 0 ? "+" + (item.weight - item.previousWeight).toLocaleString() + " " + unit + " vs previous best" : "First recorded best";
   const formatGainPct = item => item.previousWeight > 0 ? Math.round((item.weight - item.previousWeight) / item.previousWeight * 100) : 0;
 
-  return page("Personal Records", "Your strongest recorded performances.", \`
+  return page("Personal Records", "Your strongest recorded performances.", `
     <style>
       .pr-wrap{display:grid;gap:17px}
       .pr-hero{padding:22px;position:relative;overflow:hidden;background:radial-gradient(circle at 95% 0%,rgba(168,85,247,.23),transparent 40%),linear-gradient(135deg,rgba(168,85,247,.13),rgba(17,12,27,.94));border:1px solid rgba(168,85,247,.25)}
@@ -1339,26 +1339,26 @@ function renderPersonalRecords() {
         <h2>Every best has a story.</h2>
         <p>Your highest completed-set weights, the date you recorded them and how they compare with earlier performances.</p>
         <div class="pr-stats">
-          <div class="pr-stat"><strong>\${list.length}</strong><span>Exercises with records</span></div>
-          <div class="pr-stat"><strong>\${totalAttempts}</strong><span>Recorded set attempts</span></div>
-          <div class="pr-stat"><strong>\${totalSessions}</strong><span>Sessions contributing</span></div>
+          <div class="pr-stat"><strong>${list.length}</strong><span>Exercises with records</span></div>
+          <div class="pr-stat"><strong>${totalAttempts}</strong><span>Recorded set attempts</span></div>
+          <div class="pr-stat"><strong>${totalSessions}</strong><span>Sessions contributing</span></div>
         </div>
       </section>
 
-      \${top ? \`
+      ${top ? `
         <section class="pr-leader">
           <div class="pr-cup">♛</div>
-          <div><small>TOP RECORDED LIFT</small><strong>\${escapeHTML(top.name)}</strong><div class="pr-meta">\${top.reps} reps · \${escapeHTML(top.date || "Date unavailable")}</div></div>
-          <div class="pr-leader-value">\${top.weight.toLocaleString()} \${escapeHTML(unit)}</div>
+          <div><small>TOP RECORDED LIFT</small><strong>${escapeHTML(top.name)}</strong><div class="pr-meta">${top.reps} reps · ${escapeHTML(top.date || "Date unavailable")}</div></div>
+          <div class="pr-leader-value">${top.weight.toLocaleString()} ${escapeHTML(unit)}</div>
         </section>
-      \` : ""}
+      ` : ""}
 
       <section class="panel">
         <div class="section-head">
-          <div><span class="eyebrow">YOUR LEADERBOARD</span><h2>Exercise records</h2><p data-pr-count>\${list.length} exercises with recorded records</p></div>
-          <span class="badge">\${list.length ? "PERSONAL BESTS" : "READY TO TRACK"}</span>
+          <div><span class="eyebrow">YOUR LEADERBOARD</span><h2>Exercise records</h2><p data-pr-count>${list.length} exercises with recorded records</p></div>
+          <span class="badge">${list.length ? "PERSONAL BESTS" : "READY TO TRACK"}</span>
         </div>
-        \${list.length ? \`
+        ${list.length ? `
           <div class="pr-toolbar">
             <input type="search" data-pr-search placeholder="Search an exercise..." autocomplete="off" aria-label="Search personal records">
             <select data-pr-sort aria-label="Sort personal records">
@@ -1366,20 +1366,20 @@ function renderPersonalRecords() {
             </select>
           </div>
           <div class="pr-list" data-pr-list>
-            \${list.map((record,index) => \`
-              <div class="pr-row" data-pr-record data-weight="\${record.weight}" data-date="\${Date.parse(record.date) || 0}" data-gain="\${record.previousWeight > 0 ? record.weight-record.previousWeight : 0}">
-                <span class="pr-rank">\${String(index+1).padStart(2,"0")}</span>
-                <div><div class="pr-name">\${escapeHTML(record.name)}</div><div class="pr-meta">\${record.reps} reps · \${escapeHTML(record.date || "Date unavailable")} · \${record.sessions.size} sessions</div></div>
-                <div class="pr-value">\${record.weight.toLocaleString()} \${escapeHTML(unit)}<span class="pr-gain">\${escapeHTML(formatGain(record))}\${formatGainPct(record) ? " · +" + formatGainPct(record) + "%" : ""}</span></div>
+            ${list.map((record,index) => `
+              <div class="pr-row" data-pr-record data-weight="${record.weight}" data-date="${Date.parse(record.date) || 0}" data-gain="${record.previousWeight > 0 ? record.weight-record.previousWeight : 0}">
+                <span class="pr-rank">${String(index+1).padStart(2,"0")}</span>
+                <div><div class="pr-name">${escapeHTML(record.name)}</div><div class="pr-meta">${record.reps} reps · ${escapeHTML(record.date || "Date unavailable")} · ${record.sessions.size} sessions</div></div>
+                <div class="pr-value">${record.weight.toLocaleString()} ${escapeHTML(unit)}<span class="pr-gain">${escapeHTML(formatGain(record))}${formatGainPct(record) ? " · +" + formatGainPct(record) + "%" : ""}</span></div>
               </div>
-            \`).join("")}
+            `).join("")}
           </div>
           <div class="empty" data-pr-no-match hidden><strong>No matching exercise</strong><p>Try another exercise name.</p></div>
-        \` : \`
+        ` : `
           <div class="empty"><div class="empty-icon">♛</div><strong>Your records will appear here</strong><p>Complete sets with a recorded weight to build your personal leaderboard. REPQORA will keep your existing history as the source.</p></div>
-        \`}
+        `}
       </section>
-    </div>\`);
+    </div>`);
 }
 const pages = {
   dashboard: ["Dashboard", "Overview", renderDashboard],
