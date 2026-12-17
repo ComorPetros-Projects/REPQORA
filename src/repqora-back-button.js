@@ -9,7 +9,28 @@
 
   const pageFromLabel = () => {
     const label = document.getElementById("top-label")?.textContent || "";
-    return (label.split("/").pop() || "").trim().toLowerCase().replaceAll(" ", "-");
+    const title = (label.split("/").pop() || "").trim().toLowerCase();
+
+    // The visible page title is not the same as the app's internal route key.
+    // Resolve titles to the exact keys used by navigate() in repqora-complete.js.
+    const routes = {
+      "dashboard": "dashboard",
+      "your training program": "workouts",
+      "active workout": "active",
+      "exercise library": "exercises",
+      "planner": "planner",
+      "workout history": "history",
+      "workout details": "history-detail",
+      "personal records": "records",
+      "analytics": "analytics",
+      "achievements": "achievements",
+      "settings": "settings"
+    };
+
+    if (routes[title]) return routes[title];
+
+    // Fallback to the actual active sidebar route, never a guessed title slug.
+    return document.querySelector(".sidebar [data-page].active")?.dataset.page || "";
   };
 
   const navPageFor = page => {
