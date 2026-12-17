@@ -1,0 +1,32 @@
+
+.workout-list {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.workout-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 18px;
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-md);
+  background: var(--bg-card);
+}
+
+.workout-item__name {
+  font-weight: 650;
+}
+
+.workout-item__meta {
+  margin-top: 5px;
+  color: var(--text-muted);
+  font-size: var(--font-size-xs);
+}
+
+.workout-item__actions {
+  display: flex;
+  gap: 8px;
+}

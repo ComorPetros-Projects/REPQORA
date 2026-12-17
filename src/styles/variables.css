@@ -1,0 +1,94 @@
+
+/* ==========================================
+   REPQORA — DESIGN TOKENS
+========================================== */
+
+:root {
+  color-scheme: dark;
+
+  /* BRAND */
+  --brand-name: "REPQORA";
+  --accent: #a855f7;
+  --accent-hover: #b86cff;
+  --accent-soft: rgba(168, 85, 247, 0.14);
+  --accent-glow: rgba(168, 85, 247, 0.25);
+
+  /* BACKGROUNDS */
+  --bg-primary: #0d0915;
+  --bg-secondary: #120d1c;
+  --bg-tertiary: #191225;
+  --bg-card: #171020;
+  --bg-card-hover: #1d1529;
+  --bg-input: #100b18;
+  --bg-overlay: rgba(5, 3, 10, 0.75);
+
+  /* TEXT */
+  --text-primary: #f5efff;
+  --text-secondary: #b9accb;
+  --text-muted: #81748f;
+  --text-disabled: #51475d;
+
+  /* BORDERS */
+  --border-color: rgba(208, 180, 255, 0.10);
+  --border-hover: rgba(208, 180, 255, 0.20);
+  --border-focus: var(--accent);
+
+  /* STATUS */
+  --color-success: #35c98a;
+  --color-warning: #f4b740;
+  --color-danger: #f06486;
+  --color-info: #64a9ff;
+
+  /* SHADOWS */
+  --shadow-sm: 0 2px 8px rgba(0, 0, 0, 0.18);
+  --shadow-md: 0 8px 24px rgba(0, 0, 0, 0.25);
+  --shadow-lg: 0 16px 48px rgba(0, 0, 0, 0.35);
+  --shadow-accent: 0 0 24px var(--accent-glow);
+
+  /* RADIUS */
+  --radius-xs: 6px;
+  --radius-sm: 10px;
+  --radius-md: 14px;
+  --radius-lg: 20px;
+  --radius-xl: 26px;
+  --radius-full: 999px;
+
+  /* SPACING */
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 20px;
+  --space-6: 24px;
+  --space-8: 32px;
+  --space-10: 40px;
+  --space-12: 48px;
+
+  /* TYPOGRAPHY */
+  --font-family: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --font-size-xs: 11px;
+  --font-size-sm: 13px;
+  --font-size-md: 14px;
+  --font-size-base: 15px;
+  --font-size-lg: 18px;
+  --font-size-xl: 22px;
+  --font-size-2xl: 28px;
+  --font-size-3xl: 36px;
+
+  /* LAYOUT */
+  --sidebar-width: 250px;
+  --header-height: 72px;
+  --content-max-width: 1600px;
+
+  /* MOTION */
+  --transition-fast: 150ms ease;
+  --transition-normal: 250ms ease;
+  --transition-slow: 350ms ease;
+
+  /* Z-INDEX */
+  --z-dropdown: 100;
+  --z-sticky: 200;
+  --z-overlay: 300;
+  --z-modal: 400;
+  --z-toast: 500;
+}

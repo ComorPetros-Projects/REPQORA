@@ -1,0 +1,30 @@
+
+.analytics-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 20px;
+}
+
+.analytics-panel {
+  min-width: 0;
+  padding: 22px;
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-lg);
+  background: var(--bg-card);
+}
+
+.analytics-panel__title {
+  margin-bottom: 18px;
+  font-size: var(--font-size-md);
+  font-weight: 700;
+}
+
+.analytics-value {
+  font-size: var(--font-size-2xl);
+  font-weight: 750;
+}
+
+.analytics-label {
+  color: var(--text-muted);
+  font-size: var(--font-size-xs);
+}

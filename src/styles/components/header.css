@@ -1,0 +1,41 @@
+
+.app-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+  min-height: var(--header-height);
+  padding: 18px 30px;
+  border-bottom: 1px solid var(--border-color);
+  background: var(--bg-primary);
+}
+
+.app-header__title h1 {
+  font-size: var(--font-size-xl);
+  font-weight: 750;
+}
+
+.app-header__title p {
+  margin-top: 3px;
+  color: var(--text-muted);
+  font-size: var(--font-size-sm);
+}
+
+.app-header__actions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.header-button {
+  padding: 10px 16px;
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-sm);
+  background: var(--bg-card);
+  color: var(--text-primary);
+  font-size: var(--font-size-sm);
+}
+
+.header-button:hover {
+  border-color: var(--border-hover);
+}

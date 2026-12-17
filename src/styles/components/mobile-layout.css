@@ -1,0 +1,52 @@
+@media (max-width: 650px) {
+  .app-shell {
+    flex-direction: column;
+  }
+
+  .app-sidebar-container {
+    width: 100%;
+    flex: 0 0 auto;
+    min-height: auto;
+  }
+
+  .sidebar {
+    width: 100%;
+    min-height: auto;
+    position: relative;
+  }
+
+  .sidebar-navigation {
+    display: flex;
+    flex-direction: row;
+    overflow-x: auto;
+    gap: 8px;
+    padding: 12px;
+  }
+
+  .sidebar-link {
+    flex: 0 0 auto;
+    white-space: nowrap;
+  }
+
+  .sidebar-brand {
+    padding: 16px;
+  }
+
+  .sidebar-footer {
+    display: none;
+  }
+
+  .app-header {
+    padding: 16px;
+  }
+
+  .app-content {
+    padding: 16px;
+  }
+
+  .app-credit {
+    position: static;
+    padding: 12px 16px;
+    text-align: right;
+  }
+}
