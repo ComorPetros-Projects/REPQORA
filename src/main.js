@@ -1,2 +1,3 @@
-﻿import "./repqora-complete.js";
+import "./repqora-complete.js";
 import "./repqora-nextgen.js";
+import "./repqora-dashboard-v2.js";
