@@ -722,44 +722,134 @@ function renderPlanner() {
 
   const draft = repqoraPlannerDraft;
   const weekdays = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"];
+  const assignedCount = weekdays.filter(day => draft.schedule[day] && draft.schedule[day] !== "Rest").length;
+  const restCount = weekdays.length - assignedCount;
+  const totalExercises = draft.days.reduce((sum, day) => sum + (day.exercises || []).length, 0);
+  const totalSets = draft.days.reduce((sum, day) => sum + (day.exercises || []).reduce((n, ex) => n + (ex.sets || []).length, 0), 0);
 
-  return page("Planner", "Choose which workout belongs to each weekday.", `
-    <div class="panel">
-      <div class="section-head">
-        <div>
-          <span class="eyebrow">WEEKLY SCHEDULE</span>
-          <h2>Your training week</h2>
-          <p>Choose from your own training days. Save to update the workout order everywhere.</p>
+  return page("Planner", "Build, organize and preview your complete training week.", `
+    <style>
+      .rp-planner{display:grid;gap:18px}
+      .rp-planner-hero{position:relative;overflow:hidden;padding:24px;border:1px solid rgba(168,85,247,.28);background:radial-gradient(circle at 90% 0%,rgba(168,85,247,.22),transparent 38%),linear-gradient(135deg,rgba(168,85,247,.12),rgba(15,9,25,.94));}
+      .rp-planner-hero h2{font-size:clamp(23px,3vw,32px);margin:7px 0}
+      .rp-planner-stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin-top:18px}
+      .rp-planner-stat{padding:13px;border:1px solid var(--border,rgba(255,255,255,.1));border-radius:13px;background:rgba(255,255,255,.035)}
+      .rp-planner-stat strong{display:block;font-size:23px}
+      .rp-planner-stat span{font-size:11px;opacity:.7;text-transform:uppercase;letter-spacing:.08em}
+      .rp-planner-week{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:9px}
+      .rp-planner-weekday{min-width:0;padding:12px 9px;border:1px solid var(--border,rgba(255,255,255,.1));border-radius:13px;background:rgba(255,255,255,.025)}
+      .rp-planner-weekday strong{display:block;font-size:12px;margin-bottom:8px}
+      .rp-planner-weekday select{width:100%;min-width:0;font-size:11px;padding:8px 5px}
+      .rp-planner-days{display:grid;gap:13px}
+      .rp-planner-day{padding:17px;border:1px solid var(--border,rgba(255,255,255,.1));border-radius:16px;background:rgba(255,255,255,.025)}
+      .rp-planner-day-head{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;flex-wrap:wrap}
+      .rp-planner-day-title{display:flex;align-items:center;gap:10px;min-width:0;flex:1}
+      .rp-planner-index{display:grid;place-items:center;flex:0 0 34px;height:34px;border-radius:11px;background:rgba(168,85,247,.16);color:#c9a5ff;font-weight:800}
+      .rp-planner-day-title input{min-width:0;max-width:320px;font-weight:700;font-size:16px}
+      .rp-planner-fields{display:grid;grid-template-columns:minmax(0,1fr) 150px;gap:10px;margin-top:13px}
+      .rp-planner-fields input{width:100%}
+      .rp-planner-actions{display:flex;gap:7px;flex-wrap:wrap}
+      .rp-planner-actions button{padding:8px 10px;font-size:11px}
+      .rp-planner-exercises{display:grid;gap:8px;margin-top:14px}
+      .rp-planner-exercise{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 12px;border-radius:11px;background:rgba(255,255,255,.035);border:1px solid rgba(255,255,255,.06)}
+      .rp-planner-exercise strong{font-size:13px}
+      .rp-planner-exercise small{display:block;opacity:.65;font-size:11px;margin-top:3px}
+      .rp-planner-empty{padding:15px;border:1px dashed rgba(168,85,247,.35);border-radius:12px;text-align:center;opacity:.72;font-size:13px}
+      .rp-planner-footer{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+      @media(max-width:850px){.rp-planner-week{grid-template-columns:repeat(4,minmax(0,1fr))}}
+      @media(max-width:560px){.rp-planner-stats{grid-template-columns:repeat(2,minmax(0,1fr))}.rp-planner-week{grid-template-columns:repeat(2,minmax(0,1fr))}.rp-planner-fields{grid-template-columns:1fr}.rp-planner-day{padding:13px}.rp-planner-exercise{align-items:flex-start}.rp-planner-actions button{padding:7px 8px}}
+    </style>
+    <div class="rp-planner">
+      <section class="panel rp-planner-hero">
+        <span class="eyebrow">REPQORA · TRAINING CONTROL CENTER</span>
+        <h2>Your week. Your training. Your rules.</h2>
+        <p>Plan your training split, assign sessions to each day and fine-tune every workout before you start.</p>
+        <div class="rp-planner-stats">
+          <div class="rp-planner-stat"><strong>${draft.days.length}</strong><span>Training days</span></div>
+          <div class="rp-planner-stat"><strong>${assignedCount}</strong><span>Scheduled days</span></div>
+          <div class="rp-planner-stat"><strong>${totalExercises}</strong><span>Exercises</span></div>
+          <div class="rp-planner-stat"><strong>${totalSets}</strong><span>Total sets</span></div>
         </div>
-      </div>
+      </section>
 
-      <div class="schedule-list">
-        ${weekdays.map(weekday => `
-          <div class="schedule-row">
-            <strong>${weekday}</strong>
-            <select data-planner-schedule="${weekday}">
-              <option value="Rest" ${draft.schedule[weekday] === "Rest" ? "selected" : ""}>Rest Day</option>
-              ${draft.days.map((item, index) => `
-                <option value="${escapeHTML(item.id)}"
-                  ${String(draft.schedule[weekday]) === String(item.id) ? "selected" : ""}>
-                  Day ${index + 1} &middot; ${escapeHTML(item.name)}
-                </option>
-              `).join("")}
-            </select>
-          </div>
-        `).join("")}
-      </div>
-
-      <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-top:22px;">
-        <span id="planner-draft-status" class="eyebrow">
-          ${repqoraPlannerDirty ? "UNSAVED CHANGES" : "ALL CHANGES SAVED"}
-        </span>
-
-        <div style="display:flex;gap:9px;">
-          <button class="btn btn-quiet" data-action="planner-discard">DISCARD</button>
-          <button class="btn btn-primary" data-action="planner-save">SAVE</button>
+      <section class="panel">
+        <div class="section-head">
+          <div><span class="eyebrow">WEEK AT A GLANCE</span><h2>Weekly schedule</h2><p>Choose a workout or a rest day for every day of the week.</p></div>
+          <span class="badge">${restCount} rest days</span>
         </div>
-      </div>
+        <div class="rp-planner-week">
+          ${weekdays.map(weekday => `
+            <div class="rp-planner-weekday">
+              <strong>${weekday}</strong>
+              <select data-planner-schedule="${weekday}">
+                <option value="Rest" ${draft.schedule[weekday] === "Rest" ? "selected" : ""}>Rest day</option>
+                ${draft.days.map((item, index) => `
+                  <option value="${escapeHTML(item.id)}" ${String(draft.schedule[weekday]) === String(item.id) ? "selected" : ""}>
+                    ${index + 1}. ${escapeHTML(item.name)}
+                  </option>
+                `).join("")}
+              </select>
+            </div>
+          `).join("")}
+        </div>
+      </section>
+
+      <section class="panel">
+        <div class="section-head">
+          <div><span class="eyebrow">WORKOUT BUILDER</span><h2>Your training days</h2><p>Rename, reorder, duplicate and edit the exercises inside each day.</p></div>
+          <button class="btn btn-primary" data-action="planner-add-day">＋ Add training day</button>
+        </div>
+
+        <div class="rp-planner-days">
+          ${draft.days.map((day, index) => `
+            <article class="rp-planner-day">
+              <div class="rp-planner-day-head">
+                <div class="rp-planner-day-title">
+                  <span class="rp-planner-index">${String(index + 1).padStart(2, "0")}</span>
+                  <input type="text" value="${escapeHTML(day.name || "")}" data-planner-day-name="${index}" aria-label="Training day name">
+                </div>
+                <div class="rp-planner-actions">
+                  <button class="btn btn-quiet" data-action="planner-move-day-up" data-day="${index}" ${index === 0 ? "disabled" : ""}>↑</button>
+                  <button class="btn btn-quiet" data-action="planner-move-day-down" data-day="${index}" ${index === draft.days.length - 1 ? "disabled" : ""}>↓</button>
+                  <button class="btn btn-quiet" data-action="planner-duplicate-day" data-day="${index}">Duplicate</button>
+                  <button class="btn btn-quiet" data-action="planner-delete-day" data-day="${index}" ${draft.days.length <= 1 ? "disabled" : ""}>Delete</button>
+                </div>
+              </div>
+
+              <div class="rp-planner-fields">
+                <input type="text" placeholder="Add a note or focus for this day..." value="${escapeHTML(day.description || "")}" data-planner-description="${index}">
+                <label style="display:grid;gap:5px;font-size:11px;opacity:.8">REST BETWEEN SETS
+                  <select data-planner-rest="${index}">
+                    ${[30,45,60,75,90,120,150,180,240,300].map(seconds => `<option value="${seconds}" ${Number(day.restSeconds ?? 60) === seconds ? "selected" : ""}>${seconds} seconds</option>`).join("")}
+                  </select>
+                </label>
+              </div>
+
+              <div class="rp-planner-exercises">
+                ${(day.exercises || []).map((exercise, exIndex) => `
+                  <div class="rp-planner-exercise">
+                    <div><strong>${escapeHTML(exercise.name || "Exercise")}</strong><small>${(exercise.sets || []).length} sets · ${(exercise.sets || []).map(set => set.reps).filter(value => value !== undefined).join(" / ") || "Reps not set"}</small></div>
+                    <div class="rp-planner-actions">
+                      <button class="btn btn-quiet" data-action="planner-exercise-up" data-day="${index}" data-ex="${exIndex}" ${exIndex === 0 ? "disabled" : ""}>↑</button>
+                      <button class="btn btn-quiet" data-action="planner-exercise-down" data-day="${index}" data-ex="${exIndex}" ${exIndex === day.exercises.length - 1 ? "disabled" : ""}>↓</button>
+                      <button class="btn btn-quiet" data-action="planner-exercise-delete" data-day="${index}" data-ex="${exIndex}">Remove</button>
+                    </div>
+                  </div>
+                `).join("") || `<div class="rp-planner-empty">No exercises yet. Add the first exercise to this workout.</div>`}
+              </div>
+              <div style="margin-top:12px"><button class="btn btn-quiet" data-action="planner-add-exercise" data-day="${index}">＋ Add exercise</button></div>
+            </article>
+          `).join("")}
+        </div>
+      </section>
+
+      <section class="panel rp-planner-footer">
+        <div><span id="planner-draft-status" class="eyebrow">${repqoraPlannerDirty ? "UNSAVED CHANGES" : "ALL CHANGES SAVED"}</span><p class="muted" style="margin:5px 0 0">Your edits stay in draft until you save the plan.</p></div>
+        <div style="display:flex;gap:9px;flex-wrap:wrap">
+          <button class="btn btn-quiet" data-action="planner-discard">Discard changes</button>
+          <button class="btn btn-primary" data-action="planner-save">Save training plan</button>
+        </div>
+      </section>
     </div>
   `);
 }
