@@ -501,6 +501,7 @@
       if (!original) return;
       const clone = original.cloneNode(true);
       clone.classList.remove("active");
+      clone.addEventListener("click", () => original.click());
       nav.append(clone);
     });
     app.append(nav);
