@@ -35,6 +35,23 @@
       .rq2-quick b{display:block;font-size:11px}.rq2-quick small{display:block;margin-top:4px;color:var(--muted);font-size:9px}
       .rq2-quick-icon{display:grid;place-items:center;width:34px;height:34px;flex:0 0 34px;border-radius:11px;background:color-mix(in srgb,var(--ui-accent,var(--purple,#a855f7)) 17%,var(--panel));color:var(--pink,#d58aff);font-size:17px}
       .rq2-empty{padding:22px 10px;text-align:center;color:var(--muted);font-size:12px}
+      /* Shared finish across every existing workspace page */
+      #page-content .page-heading{margin-bottom:22px}
+      #page-content .page-heading h1{letter-spacing:-.8px}
+      #page-content .panel,#page-content .stat-card,#page-content .day-card,#page-content .exercise-card,#page-content .achievement-card{transition:border-color .2s ease,box-shadow .2s ease,transform .2s ease}
+      #page-content .panel{border-radius:19px}
+      #page-content .stat-card{border-radius:17px}
+      #page-content .day-card:hover,#page-content .achievement-card:hover{transform:translateY(-2px);border-color:color-mix(in srgb,var(--ui-accent,var(--purple,#a855f7)) 45%,var(--line));box-shadow:0 12px 30px #0002}
+      #page-content .exercise-card{border-radius:17px}
+      #page-content .exercise-card:focus-within{border-color:var(--ui-accent,var(--purple,#a855f7));box-shadow:0 0 0 3px color-mix(in srgb,var(--ui-accent,var(--purple,#a855f7)) 13%,transparent)}
+      #page-content .schedule-row{border-radius:13px;transition:background .2s,border-color .2s}
+      #page-content input:not([type=checkbox]),#page-content select,#page-content textarea{border-radius:10px}
+      #page-content .btn,#page-content .icon-btn,#page-content .text-btn{transition:transform .18s ease,border-color .18s ease,filter .18s ease}
+      #page-content .btn:hover,#page-content .icon-btn:hover{transform:translateY(-1px)}
+      #page-content .stats-grid{gap:13px}
+      #page-content .achievement-grid{gap:14px}
+      #page-content .activity-row{transition:background .18s ease}
+      #page-content .activity-row:hover{background:color-mix(in srgb,var(--ui-accent,var(--purple,#a855f7)) 6%,transparent)}
       @media(max-width:900px){.rq2-dashboard-grid{grid-template-columns:1fr}.rq2-orbit{width:170px}}
       @media(max-width:650px){.rq2-hero{grid-template-columns:1fr;padding:23px 19px;border-radius:20px}.rq2-hero h2{font-size:30px}.rq2-orbit{display:none}.rq2-dashboard-grid{gap:12px}.rq2-dashboard-grid>.panel{padding:16px 13px}.rq2-day-list .day-row{gap:8px;padding:10px}.rq2-day-list .day-row .grow strong{font-size:11px}.rq2-day-list .day-number{width:32px;height:32px;flex-basis:32px}.rq2-day-list .status{display:none}.rq2-quick-grid{grid-template-columns:1fr 1fr}.rq2-quick{min-height:66px;padding:10px}.rq2-quick:last-child{grid-column:1/-1}}
       @media(prefers-reduced-motion:reduce){.rq2-day-list .day-row,.rq2-quick{transition:none}}
