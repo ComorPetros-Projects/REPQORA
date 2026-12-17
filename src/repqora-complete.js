@@ -868,6 +868,7 @@ function renderAnalytics() {
   const totalReps=all.reduce((n,x)=>n+reps(x.workout),0);
   const totalVolume=all.reduce((n,x)=>n+volume(x.workout),0);
   const totalExercises=all.reduce((n,x)=>n+exerciseCount(x.workout),0);
+  const lifetimeActiveDays=new Set(all.filter(x=>x.t).map(x=>{const d=new Date(x.t);return d.getFullYear()+"-"+d.getMonth()+"-"+d.getDate();})).size;
   const totalSeconds=all.reduce((n,x)=>n+duration(x.workout),0)+Math.max(0,Number(state.manualGymTimeSeconds)||0);
   const hours=Math.floor(totalSeconds/3600), mins=Math.floor(totalSeconds%3600/60);
   const avg=all.length?Math.round(all.reduce((n,x)=>n+duration(x.workout),0)/all.length/60):0;
@@ -880,7 +881,7 @@ function renderAnalytics() {
     makeCard("TOTAL SETS",fmt(totalSets),"Sets marked as completed","▤"),
     makeCard("TOTAL REPS",fmt(totalReps),"Repetitions from completed sets","↻"),
     makeCard("TOTAL WORKOUTS",fmt(all.length),"Saved completed sessions","↗"),
-    makeCard("TRAINING VOLUME",compact(totalVolume)+" "+escapeHTML(unit)+"·reps","Recorded weight × repetitions","◈")
+    makeCard("TOTAL ACTIVE DAYS",fmt(lifetimeActiveDays),"Different days with a completed workout","◷")
   ].join("");
   const days=repqoraAnalyticsPeriod==="all"?null:Number(repqoraAnalyticsPeriod), cutoff=days?now.getTime()-days*86400000:0;
   const sessions=all.filter(x=>!cutoff||(x.t&&x.t>=cutoff));
