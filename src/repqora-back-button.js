@@ -9,7 +9,7 @@
 
   const pageFromLabel = () => {
     const label = document.getElementById("top-label")?.textContent || "";
-    return label.replace(/^REPQORA\\s*\\/\\s*/i, "").trim().toLowerCase().replace(/\\s+/g, "-");
+    return (label.split("/").pop() || "").trim().toLowerCase().replaceAll(" ", "-");
   };
 
   const navPageFor = page => {
