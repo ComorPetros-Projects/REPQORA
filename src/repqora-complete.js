@@ -3440,6 +3440,56 @@ html .workout-toolbar .workout-day-actions button.btn:focus-visible {
 }
 /* END REPQORA FINAL SIX BUTTON DESIGN */
 </style>
+
+/* REPQORA VISUAL REFRESH — presentation only; existing state/data/actions unchanged */
+const repqoraVisualRefresh = `
+:root{--rq-bg:#0b0812;--rq-panel:#15101f;--rq-panel-2:#1b1428;--rq-line:rgba(207,174,255,.13);--rq-accent:#b66cff;--rq-accent-2:#e1b5ff;--rq-text:#f6efff;--rq-muted:#a99bb8}
+body{background:radial-gradient(ellipse at 12% 0%,rgba(142,73,207,.13),transparent 36%),var(--rq-bg);color:var(--rq-text)}
+.app-shell{gap:0}
+.sidebar{background:rgba(17,11,27,.94);border-right:1px solid var(--rq-line);backdrop-filter:blur(18px)}
+.sidebar nav{gap:7px}
+.nav-link{border:1px solid transparent;border-radius:13px;transition:background .2s,border-color .2s,transform .2s}
+.nav-link:hover{background:rgba(182,108,255,.11);border-color:var(--rq-line);transform:translateX(2px)}
+.nav-link.active{background:linear-gradient(110deg,rgba(182,108,255,.23),rgba(182,108,255,.07));border-color:rgba(182,108,255,.28);box-shadow:inset 3px 0 var(--rq-accent)}
+.main-content,.main{min-width:0}
+.topbar{background:rgba(11,8,18,.78);border-bottom:1px solid var(--rq-line);backdrop-filter:blur(16px)}
+.page-header h1,.page-title h1{letter-spacing:-.045em}
+.panel,.stat-card,.day-card,.welcome-panel,.workout-toolbar,.workout-timer-panel,.progress-panel{background:linear-gradient(145deg,rgba(29,21,43,.96),rgba(18,13,28,.98));border:1px solid var(--rq-line);border-radius:20px;box-shadow:0 14px 40px rgba(0,0,0,.18)}
+.welcome-panel{position:relative;overflow:hidden;padding:clamp(22px,4vw,38px)}
+.welcome-panel:after{content:"";position:absolute;width:260px;height:260px;border-radius:50%;right:-70px;top:-130px;background:radial-gradient(circle,rgba(182,108,255,.24),transparent 70%);pointer-events:none}
+.welcome-panel h2{font-size:clamp(27px,4vw,42px);line-height:1.08;letter-spacing:-.05em}
+.welcome-mark{color:rgba(225,181,255,.17);font-size:clamp(72px,12vw,130px);font-weight:900}
+.stats-grid{gap:14px}
+.stat-card{padding:20px;transition:transform .2s,border-color .2s}
+.stat-card:hover,.day-card:hover{transform:translateY(-3px);border-color:rgba(182,108,255,.35)}
+.stat-card strong{font-size:clamp(26px,3vw,34px);letter-spacing:-.04em}
+.content-grid{gap:18px}
+.section-head{align-items:center;gap:14px}
+.day-row,.activity-row{border-bottom:1px solid var(--rq-line);padding:14px 4px}
+.day-number{background:rgba(182,108,255,.13);border:1px solid rgba(182,108,255,.2);border-radius:12px}
+.btn,.icon-btn,.text-btn{transition:transform .18s,filter .18s,background .18s,border-color .18s}
+.btn:hover,.icon-btn:hover{filter:brightness(1.13);transform:translateY(-1px)}
+.btn-primary{background:linear-gradient(120deg,#9d4de5,#c17bff);border-color:transparent;box-shadow:0 6px 20px rgba(157,77,229,.2)}
+.btn-success{box-shadow:0 6px 20px rgba(47,190,126,.13)}
+input,textarea,select{border-radius:10px}
+.exercise-card{border:1px solid var(--rq-line);border-radius:18px;background:linear-gradient(145deg,#191225,#120d1b);box-shadow:0 10px 28px rgba(0,0,0,.16)}
+.exercise-title{gap:12px}
+.exercise-index{background:rgba(182,108,255,.13);border-radius:10px}
+.set-head{color:var(--rq-muted)}
+.set-row{border-top:1px solid rgba(207,174,255,.08)}
+.set-row input{min-width:0}
+.workout-timer-panel{display:flex;justify-content:space-between;align-items:center;gap:16px;padding:18px 22px;margin:16px 0}
+#workout-elapsed{font-variant-numeric:tabular-nums;font-size:clamp(24px,4vw,34px);letter-spacing:.04em}
+.progress-track{overflow:hidden;border-radius:999px}
+.progress-track span,.mini-progress span{border-radius:999px;background:linear-gradient(90deg,#9d4de5,#dfadff)}
+.status{border-radius:999px;padding:5px 10px}
+@media(max-width:900px){.content-grid{grid-template-columns:1fr}.stats-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:640px){.welcome-panel{padding:22px}.welcome-mark{font-size:76px}.stats-grid{gap:9px}.stat-card{padding:14px}.day-row{gap:10px}.workout-timer-panel{align-items:flex-start;flex-direction:column}.toolbar-actions{flex-wrap:wrap}.exercise-card{padding:14px}.set-head,.set-row{grid-template-columns:.45fr 1fr 1fr .55fr;gap:6px}.set-row input{width:100%;padding:8px 4px}}
+@media(prefers-reduced-motion:reduce){*,*:before,*:after{scroll-behavior:auto!important;animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}}
+`;
+document.addEventListener("DOMContentLoaded",()=>{const style=document.createElement("style");style.id="repqora-visual-refresh";style.textContent=repqoraVisualRefresh;document.head.appendChild(style);});
+
+
   <div class="app-shell">
     <aside class="sidebar">
       <div class="brand">REPQORA<span>.</span><small>WORKOUT TRACKER & PLANNER</small></div>
